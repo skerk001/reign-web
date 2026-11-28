@@ -151,7 +151,7 @@ function EvolutionChart({ seasons, stat, label, since, unit, seasonType, minYear
               <polyline points={`${m.px},${PAD.t} ${m.px},${PAD.t - 8} ${m.lx},${PAD.t - 14} ${m.lx},44`} fill="none" stroke="#b5b5b5" strokeWidth="1" />
               <circle cx={m.lx} cy="42" r="4" fill={C.gold} stroke={C.ink} strokeWidth="1" />
               <text x={m.lx} y="14" textAnchor="middle" fontSize="13" fontWeight="700" fill={C.ink} style={{ fontVariantNumeric: 'tabular-nums' }}>{m.val.toFixed(dec)}{unit}</text>
-              <text x={m.lx} y="29" textAnchor="middle" fontSize={narrow ? 10 : 11} fill={C.ink2} style={{ fontStretch: '75%' }}>{m.name.split(' ').pop()} ’{String(m.year + 1).slice(-2)}</text>
+              <text x={m.lx} y="29" textAnchor="middle" fontSize={11} fill={C.ink2} style={{ fontStretch: '75%' }}>{m.name.split(' ').pop()} ’{String(m.year + 1).slice(-2)}</text>
             </g>
           ))}
           {/* hover guide */}

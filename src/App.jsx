@@ -53,6 +53,12 @@ export default function App() {
     window.history.replaceState(null, '', qs ? '?' + qs : window.location.pathname);
   }, [view, player]);
 
+  // Each view gets its own document title (tabs, history, shared links).
+  useEffect(() => {
+    const names = { rankings: 'Leaderboard', player: player || 'Players', compare: 'Compare', eras: 'Eras', viz: 'Charts', methodology: 'Method' };
+    document.title = view === 'rankings' ? 'REIGN: NBA player impact across 80 seasons' : `${names[view] || 'REIGN'} | REIGN`;
+  }, [view, player]);
+
   return (
     <>
       <Nav view={view} setView={setView} />

@@ -86,7 +86,7 @@
 .sl td.sl-po, .sl td.dash.sl-po { box-shadow: inset 3px 0 0 var(--paper); }
 .sl .sl-gap { padding-left: 24px; }
 .sl-quiet { color: var(--ink-2); }
-.sl td.dash { color: var(--line-2); }
+.sl td.dash { color: var(--muted); }
 
 @media (max-width: 1000px) {
   .pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
