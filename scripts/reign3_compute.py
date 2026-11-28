@@ -265,6 +265,7 @@ def merge_splits(rows):
             m[k] = sum(v for v, _ in vals) if k in SUM_FIELDS else sum(v * g for v, g in vals) / gp
         m['team'] = f'{len(uniq)}TM'
         m['_split_teams'] = [r.get('team') for r in uniq]
+        m['_stints'] = [(r.get('team'), (num(r.get('gp')) or 0) * (num(r.get('min')) or 0)) for r in uniq]
         out.append(m)
     return out
 
@@ -561,6 +562,8 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
         # variance share sh  =>  team coefficient = sd_box * sqrt(sh / (1 - sh))
         coef = sd_box * math.sqrt(sh / (1 - sh)) if sh < 1 else sd_box
         r['_def_c'] = r['_def_box'] + coef * z0(r, 'teamdef')
+        r['_team_term'] = coef * z0(r, 'teamdef')
+        r['_nudge'] = 0.0
         r['_off_c'] = r['_off_box']
         # 3. on-off nudge (1996-97 on): box prior pulled toward the measurement
         if r['_onoff'] and onoff_k:
@@ -571,6 +574,7 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
             # assigned in proportion to where the player's box value already
             # sits (a scorer's surplus is mostly offense, a stopper's defense).
             o, d = abs(r['_off_box']) + 0.5, abs(r['_def_box']) + 0.5
+            r['_nudge'] = delta
             r['_off_c'] += delta * o / (o + d)
             r['_def_c'] += delta * d / (o + d)
     # 4. standardize each composite within the window; declared OFF/DEF spread

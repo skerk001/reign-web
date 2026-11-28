@@ -340,3 +340,88 @@ The same-position comparison for rebounds now runs at full strength through 1967
 - *The jump is gone.* The part of a centre's season-to-season change that comes from the rule is now between +0.14 and +0.33 in each step from 1967-68 to 1973-74, against +1.24 in the single step to 1973-74 before. For guards it is −0.12 to −0.33 a step.
 - *Cost.* Centres of 1968-69 to 1972-73 fall 0.54 on average instead of 1.11; guards of those seasons rise 0.36 instead of 0.75. Seasons through 1967-68 are unchanged from the previous entry (centres −0.89, guards +0.69).
 - *Guardrails.* 99th-percentile range across decades 1.8. All-player change from 1972-73 to 1973-74: +0.25 (normal range 1.11).
+
+# Teammate-strength review
+
+Same rules as the audit above: pre-registration before each experiment, non-lockbox seasons only, an independent reviewer after each round, no top list viewed until the end. The lockbox (start years ending in 3 or 7) was opened once at the end of the first audit; it is the holdout again here, and **this is its second use**.
+
+## Protocol
+
+**Teammate strength.** For each regular-season player-season, the minutes-weighted average quality of the other players on his team, leaving him out. Harness: `scripts/reign3_teammates.py`.
+
+- *Quality of a teammate, two versions.* "Recent": the minutes-weighted mean of his box-only estimate (offense plus defense, in points per 100 possessions, before the team-defense share and the on-off adjustment) over the previous three seasons. It cannot be contaminated by playing with the player in question this season, and averaging three seasons means one injury-shortened year does not define him. A teammate with no previous season gets the average of that season's first-year players. "Same-season": his box-only estimate this season.
+- *Injuries.* The repo has no injury records; games and minutes are the only trace. Each teammate is weighted by the minutes he actually played for that team this season, so a star who missed 60 games counts for the 22 he played. Team-change comparisons require 1,000 minutes in the second season. What this cannot see: a teammate playing hurt, or the order in which injuries overlapped with the player's own games.
+- *Trades.* A player's teammate strength is the minutes-weighted mean over his stints. Stint minutes come from the per-team rows where they exist (1988-89 to 2012-13) and the play-by-play file (1996-97 on); earlier traded seasons are split evenly.
+- *Limit.* This is roster-level strength. It does not know who shared the floor.
+
+**Scorecard**, non-lockbox seasons, season-clustered paired bootstrap, 95% intervals:
+
+| | Metric | Computation |
+|---|---|---|
+| a | Portability | Team-changers: this season's score against next season's net on-off, rank correlation |
+| b | Context sensitivity | Team-changers: slope of the change in score on the change in recent teammate strength. Zero is ideal. Reported for total, offense and defense |
+| c | Stay-versus-move gap | Year-to-year correlation of scores for players who stayed, minus the same for players who moved |
+| d | Team additivity | As metric c of the first audit (centred within season). Must not fall |
+
+Guardrails e to j as in the brief: boundary jumps, decade 99th percentile within 2, top-50 stability, determinism, era balance of any adjustment, no double counting.
+
+Notes fixed before any experiment:
+- Metric b's slope has a legitimate non-zero part: a player who joins better teammates may really play better or worse. The metric cannot separate that from mis-credit. A change is counted as better on b only if the absolute slope falls and metric a does not fall, since a real effect removed would cost portability.
+- Metrics a to c need consecutive seasons. b and c can be computed in every era; a only from 1995-96.
+- Adjustment sizes are estimated on non-lockbox team-changers and never chosen.
+
+## Round 0: measurement (no change to the model)
+
+**Pre-registration.** Measure, for team-changers, the slope of the change in each of the following on the change in recent teammate strength: total score, offense, defense, each stat's z-score (points, efficiency, assists, turnovers, offensive and defensive rebounds, steals, blocks, minutes), the team-defense term and the on-off adjustment term. Report each with its interval, separately for 1996-97 on and for earlier seasons. The channel with the largest standardized effect whose interval excludes zero is tested first. If no interval excludes zero, the review ends with no adjustment.
+
+**Result.** 13,318 qualified non-lockbox seasons carry a teammate-strength value (standard deviation 1.12 points per 100; recent and same-season versions correlate 0.74). 1,935 team-change pairs and 4,878 stay pairs. Stay-versus-move gap in year-to-year correlation: 0.202.
+
+Slope of the change in each quantity on the change in recent teammate strength, team-changers (standardized effect in brackets; * = interval excludes zero):
+
+| Quantity | 1996-97 on (n = 1,064) | Before 1996-97 (n = 871; 500–555 for stats recorded later) |
+|---|---|---|
+| Total score | +0.72 (+0.23) * | +0.17 (+0.06) |
+| Offense | +0.19 (+0.08) * | −0.26 (−0.13) * |
+| Defense | +0.53 (+0.28) * | +0.43 (+0.23) * |
+| Team-defense term | +0.39 (+0.43) * | +0.35 (+0.38) * |
+| Minutes | −0.14 (−0.24) * | −0.19 (−0.33) * |
+| Turnovers | −0.15 (−0.29) * | −0.07 (−0.13) * |
+| Assists | −0.10 (−0.28) * | −0.04 (−0.11) * |
+| Efficiency | +0.13 (+0.20) * | +0.04 (+0.07) |
+| Points | −0.06 (−0.13) * | −0.11 (−0.24) * |
+| Defensive rebounds | −0.03 (−0.08) * | −0.01 (−0.05) |
+| Offensive rebounds | +0.02 (+0.07) * | −0.02 (−0.09) |
+| Blocks | +0.02 (+0.06) * | 0.00 (−0.02) |
+| Steals | −0.01 (−0.03) | −0.02 (−0.07) * |
+| On-off adjustment | +0.01 (+0.01) | 0.00 |
+
+Reading: a player who joins stronger teammates sees his score rise, and the largest single channel in both periods is the team-defense term. With stronger teammates he also plays fewer minutes, handles the ball less (fewer assists and turnovers), scores a little less and shoots more efficiently. The on-off adjustment is not sensitive to teammate strength at its current small weight.
+
+## Round 1: the team-defense share
+
+**Pre-registration**
+
+- *Channel.* Team-defense term, the largest standardized effect in both periods (+0.43, +0.38).
+- *Hypothesis.* Each player is credited with a minutes-scaled slice of his whole team's defensive rating, so he is credited for his teammates' defense. Removing the part his teammates' own defensive quality predicts will cut the sensitivity of defense and of the total to teammate strength without hurting portability.
+- *Change.* Teammates' defensive strength = minutes-weighted mean, leaving the player out, of teammates' defensive box estimate over their previous three seasons, weighted by minutes actually played this season. The team-defense input becomes (team defense z − λ × (teammates' defensive strength − that season's average)) × minutes/36. λ is the slope, among non-lockbox team-changers, of the change in a player's team defense z on the change in his teammates' defensive strength. It is estimated, not chosen. If its interval includes zero, no adjustment.
+- *Metrics.* b for defense and total should move toward zero. a must not fall. c should not rise. d is unaffected by construction (it uses the box estimate).
+- *Decision rule.* Accept if the absolute slope for defense or total falls with a paired interval wholly below zero, a's paired interval is not wholly below zero, c's is not wholly above zero, and guardrails hold. Report the average size of the adjustment by decade (guardrail i), and confirm the adjusted team term no longer correlates with teammates' defensive strength beyond what the unadjusted box defense does (guardrail j).
+
+**Result**
+
+λ = 1.33 (1.18 to 1.52), from 1,929 team-change pairs. Standard deviation of teammates' defensive strength: 0.33 points per 100.
+
+| Metric | Before | After | Paired 95% | |
+|---|---|---|---|---|
+| a portability | 0.1960 | 0.1976 | −0.0096 to +0.0118 | same |
+| b slope, defense | +0.481 | +0.072 | change in absolute slope −0.454 to −0.358 | better |
+| b slope, total | +0.454 | +0.044 | change in absolute slope −0.453 to −0.155 | better |
+| b slope, offense | −0.028 | −0.028 | | same |
+| c stay-versus-move gap | 0.2017 | 0.1920 | −0.0184 to −0.0011 | better |
+| d team additivity | unchanged by construction | | | |
+
+By period, total slope: 1996-97 on +0.718 → +0.270; before 1996-97 +0.173 → −0.195. Defense: +0.531 → +0.082 and +0.428 → +0.062.
+
+Guardrails: boundary margins 1962 +0.51 → +0.71 (jump −1.40 → −1.46, normal range 0.89 → 0.75); 1972 −1.63 → −1.48; 1995 −0.12 → −0.17; 2012 −0.79 → −0.85. Decade 99th-percentile range 2.33 → 2.06. Top-50 retention 44 → 45. Era balance: mean absolute change by decade 0.07 (1940s), 0.35, 0.50, 0.54, 0.68, 0.63, 0.66, 0.60, 0.58 (2020s); mean change for seasons at +15 or more between −0.27 and +0.49 with no trend. Double counting: correlation of the team term with teammates' defensive strength 0.368 → −0.013.
+
+Under the tolerance set in the first protocol, the 1962 margin rises by 0.20, more than the 0.15 allowed, although the jump itself moves by only 0.06 and most of the rise is the neighbouring years becoming smoother. Sent to review with that stated.
