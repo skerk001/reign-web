@@ -40,3 +40,61 @@ Guardrails at baseline: d margins +0.58 (1962), −1.61 (1972), −0.19 (1995), 
 - *Rule.* For each stat and era, estimated reliability = era carry-over ÷ reference carry-over, capped at 1. If the 95% bootstrap interval (resampling player pairs) of the difference between the era and the reference includes zero, there is no evidence: the declared value stays and is labelled declared. If the interval excludes zero, the factor is set to the estimated ratio at that era's midpoint, joined linearly, reaching 1.0 at the stat's full-trust season (assists 1996, steals and blocks 2001, rebounds 1985).
 - *Would reject the sizing if* an evidence-based factor breaks guardrail d, e or f; in that case the declared values stay. The existence of the assist factor is not subject to rejection.
 - *Published home-versus-road studies* are not reachable from this environment and are not relied on.
+
+**Result**
+
+Carry-over across a team change (correlation of the unshrunk per-36 z-score in consecutive seasons; reference 2001-02 on):
+
+| Stat | Reference | 1950-72 | 1973-84 | 1985-95 | 1996-2000 |
+|---|---|---|---|---|---|
+| Assists | 0.860 | 0.809 (−0.105 to 0.000) | 0.884 (−0.007 to +0.053) | 0.915 (+0.028 to +0.080) | |
+| Total rebounds | 0.933 | 0.909 (−0.056 to +0.003) | 0.952 (+0.005 to +0.032) | | |
+| Defensive rebounds | 0.887 | | 0.935 (+0.028 to +0.067) | 0.908 (+0.001 to +0.042) | |
+| Offensive rebounds | 0.929 | | 0.914 (−0.040 to +0.005) | 0.898 (−0.059 to −0.006) | |
+| Steals | 0.729 | | 0.823 (+0.040 to +0.145) | 0.807 (+0.028 to +0.128) | 0.690 (−0.141 to +0.043) |
+| Blocks | 0.877 | | 0.906 (−0.002 to +0.061) | 0.925 (+0.019 to +0.076) | 0.890 (−0.033 to +0.063) |
+| Points (control) | 0.751 | 0.739 | 0.782 | 0.767 | |
+
+Brackets are the 95% interval of era minus reference. Seven intervals lie above zero (the stat carried over *better* in the earlier era), one lies below (offensive rebounds 1985-95), and assists 1950-72 touches zero.
+
+Scorecard for adding the assist factor: a 0.1851 → 0.1849 (difference −0.0003 to +0.0001), b and c unchanged. Guardrails: d margins +0.58 → +0.60, −1.61 → −1.63, −0.19 → −0.19, −0.71 → −0.71; e range 2.37 → 1.92; f 45 → 46. With every factor set to 1 the top 50 keeps 48 and the rank correlation with the shrunk scores is 0.992; with every factor's shrinkage doubled, 49 and 0.992. The factors move scores little because each composite is re-standardized within its window, so a factor only reweights one stat against the others by 15 to 25%.
+
+**Reviewer's finding: flaw found.**
+
+1. *The pre-registered rule was not applied as written.* Read literally, the seven upward intervals set those factors to 1.0, which is removal of the shrinkage, and the one downward interval sets offensive rebounds 1985-95 to 0.97. Neither was applied.
+2. *The carry-over test cannot size these factors.* It is blind to league-wide inflation (z-scoring removes it) and to inflation that follows a player; a home-only bias is far smaller than the interval widths; and the points control shows the same era pattern, so the era differences reflect era structure, not scorekeeping.
+3. *Traded seasons were unmerged.* 296 player-seasons from 1988-89 to 2012-13 were stored as one row per team with no combined line. The harness kept only the last stint and the calibration counted each stint with the full-season on-off.
+4. *Off by one.* The 0.85 anchor sat at 1985-86, not 1984-85 as pre-registered.
+5. *Wording.* From 1996-97 the assist z-scores are untouched, but totals still move by up to 0.04 through the five-season window and the shared rescale.
+6. *Rank ties* were ignored (effect about 0.0001).
+
+**Verdict**
+
+- **Evidence-based sizing: rejected.** The reviewer is right that the test is not valid for this purpose (finding 2), so the pre-registered rule should not be applied in either direction. No reliability size in the engine rests on evidence. All are declared: steals and blocks 0.75 (1973-74) → 0.85 (1990-91) → 1.0 (2001-02); rebounds 0.80 (1950-51) → 0.90 (1973-74) → 1.0 (1985-86); assists 0.85 through 1984-85 → 1.0 (1996-97).
+- **Assist factor: implemented** as the owner requires, with the anchor corrected to 1984-85. It is exempt from the acceptance test. No guardrail breaks.
+- **What the evidence does say**, for the owner: the only test this repo can run gives no support for the idea that these stats were less reliable before 1997, and cannot rule it out either. Sizing them properly needs home-and-road splits, which are not reachable from here.
+
+### Correction 1 (bug fix, not a model change)
+
+`merge_splits()` in the engine now joins the per-team rows of a traded season into one games-weighted season row when they are plainly one player (same age, different teams, 85 games or fewer), and drops two exact duplicates. 294 seasons merged; no duplicate player-seasons remain. Rank ties now share the mean rank. The live site's own loader has the same gap and is untouched.
+
+**Baseline after round 1 and correction 1**, used for every later comparison:
+
+| Metric | Value | 95% interval | n |
+|---|---|---|---|
+| a | 0.196 | 0.135 to 0.245 | 1,170 |
+| b | 0.448 | 0.404 to 0.482 | 1,404 |
+| c | 0.761 | 0.737 to 0.790 | 253 |
+
+Guardrails: d margins +0.59 (1962), −1.64 (1972), −0.12 (1995), −0.79 (2012); e range 1.91; f worst case 46 of 50.
+
+## Round 2: the declared 60/40 split between offense and defense
+
+**Pre-registration**
+
+- *Assumptions ranked by how little supports them.* (1) Offense carries 60% of the spread: a bare declaration. (2) Team defense supplies 30% of defensive spread, 50% before 1973-74: declared. (3) On-off compares a player with his backup: a known bias, unmeasured. (4) Per-36 rates instead of per possession: untested. (5) Unused play-by-play inputs. (6) Window of five seasons, z cap of 5, qualification thresholds: conventional, untested. (7) On-off weight: measured in the first build. (8) Playoff samples.
+- *Picked:* (1).
+- *Hypothesis.* The split need not be declared. Offense and defense composites are already in common units (points per 100 possessions, from the on-off fit), so each can keep the spread it has there. This predicts metric a does not fall.
+- *Change.* `off_spread=None`: offense and defense are weighted by the standard deviation of their own composites over qualified regular seasons from 1996-97, and the minutes term is divided in proportion to the spread of the offensive and defensive box terms.
+- *Metric.* a only (b and c do not depend on the split).
+- *Decision rule.* Reject if the paired-difference interval for a lies wholly below zero, or any guardrail breaks. Accept if it lies wholly above zero. If it straddles zero the two models score the same, and the simpler one is kept, where simpler means fewer declared constants: that is the natural-spread version.

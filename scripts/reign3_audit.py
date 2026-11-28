@@ -34,11 +34,15 @@ RNG_SEED = 20261128
 
 
 def rankdata(v):
+    """Average ranks (ties share the mean rank)."""
     v = np.asarray(v, float)
     order = v.argsort(kind='mergesort')
     r = np.empty(len(v))
-    r[order] = np.arange(len(v))
-    return r
+    r[order] = np.arange(len(v), dtype=float)
+    _, inv, cnt = np.unique(v, return_inverse=True, return_counts=True)
+    sums = np.zeros(len(cnt))
+    np.add.at(sums, inv, r)
+    return (sums / cnt)[inv]
 
 
 def spearman(x, y):
@@ -199,6 +203,8 @@ def guardrails(model, f_trials=True):
         kw0.update(model.kw)
         for k in ('share', 'share_early', 'onoff_k', 'off_spread'):
             for m in (0.75, 1.25):
+                if kw0[k] is None:
+                    continue
                 kw = dict(kw0)
                 kw[k] = kw0[k] * m
                 trials.append((f'{k} x{m}', model.w, kw))

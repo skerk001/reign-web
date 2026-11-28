@@ -83,16 +83,16 @@ FIRST = {'reb': 1950, 'oreb': 1973, 'dreb': 1973, 'stl': 1973, 'blk': 1973, 'tov
 # Declared scorekeeper reliability, linear between anchors. Steals and blocks
 # were hand-tallied from 1973-74 and audited league-wide from about 2000-01;
 # rebounds were tallied loosely in the 1950s and 60s. These sizes are DECLARED,
-# not measured: the one test available here (how well each stat carries over
-# when a player changes teams) found no era in which these stats carried over
-# worse than they do today. See docs/REIGN_3_AUDIT_LOG.md, round 1.
+# not measured: the one test available in this repo (how well a stat carries
+# over when a player changes teams) cannot size them. See
+# docs/REIGN_3_AUDIT_LOG.md, round 1.
 RELIABILITY = {
     'stl': {1973: .75, 1990: .85, 2001: 1.0},
     'blk': {1973: .75, 1990: .85, 2001: 1.0},
     'reb': {1950: .80, 1973: .90, 1985: 1.0},
-    # Assists: generous home scoring before play-by-play. Full trust by
-    # 1996-97, reached by a ramp so no season sees a step.
-    'ast': {1985: .85, 1996: 1.0},
+    # Assists: generous home scoring before play-by-play. 0.85 through
+    # 1984-85, then a ramp to full trust at 1996-97 so no season sees a step.
+    'ast': {1984: .85, 1996: 1.0},
 }
 RELIABILITY['dreb'] = RELIABILITY['oreb'] = RELIABILITY['reb']
 
@@ -212,7 +212,44 @@ def load_rows():
     spec = importlib.util.spec_from_file_location('bd', os.path.join(HERE, 'build_derived.py'))
     bd = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bd)
-    return bd.load_seasons()   # one row per player-season-type
+    return merge_splits(bd.load_seasons())
+
+
+SUM_FIELDS = {'gp', 'ws', 'ows', 'dws', 'vorp'}
+
+
+def merge_splits(rows):
+    """One row per player-season. Seasons split by a mid-season trade are
+    stored in the season files as one row per team with no combined line
+    (1988-89 to 2012-13); the shared loader leaves those apart. Merge them
+    here, games-weighted, when the rows are plainly one player (same age,
+    different teams, 85 games or fewer in total). Exact duplicates are dropped."""
+    groups = defaultdict(list)
+    for r in rows:
+        groups[(r['name'], r['year'], r['type'])].append(r)
+    out = []
+    for grp in groups.values():
+        if len(grp) == 1:
+            out.append(grp[0])
+            continue
+        uniq = []
+        for r in grp:
+            if not any(r.get('team') == u.get('team') and r.get('gp') == u.get('gp') for u in uniq):
+                uniq.append(r)
+        gp = sum(num(r.get('gp')) or 0 for r in uniq)
+        if len(uniq) == 1 or len({r.get('age') for r in uniq}) > 1 or gp > 85 or gp <= 0:
+            out.extend(uniq)
+            continue
+        m = dict(uniq[0])
+        for k in set().union(*uniq):
+            vals = [(num(r.get(k)), num(r.get('gp')) or 0) for r in uniq]
+            if any(v is None for v, _ in vals):
+                continue
+            m[k] = sum(v for v, _ in vals) if k in SUM_FIELDS else sum(v * g for v, g in vals) / gp
+        m['team'] = f'{len(uniq)}TM'
+        m['_split_teams'] = [r.get('team') for r in uniq]
+        out.append(m)
+    return out
 
 
 def load_team_def():
@@ -462,15 +499,24 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
     # 1. box composites in on-off units (points per 100 possessions)
     for r in rows:
         y = r['year']
-        load = weights['min'] * z0(r, 'min')
-        r['_off_box'] = sum(weights[s] * z0(r, s) for s in OFF_STATS) + off_spread * load
+        r['_off_box'] = sum(weights[s] * z0(r, s) for s in OFF_STATS)
         if y >= FIRST['stl']:
             r['_def_box'] = sum(weights[s] * z0(r, s) for s in DEF_STATS)
         else:   # only total rebounds exist (from 1950-51); nothing before
             r['_def_box'] = weights['dreb'] * z0(r, 'reb')
-        r['_def_box'] += (1 - off_spread) * load
-    # 2. team-defense share, sized so it supplies a declared share of DEF spread
     modern = [r for r in rows if r['type'] == 'RS' and r['year'] >= CAL_YEARS[0] and qualified(r)]
+    # The minutes term belongs to both ends: divided by the declared split, or,
+    # with off_spread=None, in proportion to the spread of each end's box terms.
+    if off_spread is None:
+        so, sd_ = mean_sd([r['_off_box'] for r in modern])[1], mean_sd([r['_def_box'] for r in modern])[1]
+        load_off = so / (so + sd_)
+    else:
+        load_off = off_spread
+    for r in rows:
+        load = weights['min'] * z0(r, 'min')
+        r['_off_box'] += load_off * load
+        r['_def_box'] += (1 - load_off) * load
+    # 2. team-defense share, sized so it supplies a declared share of DEF spread
     sd_box = mean_sd([r['_def_box'] for r in modern])[1]
     for r in rows:
         early = r['year'] < FIRST['stl']
@@ -491,7 +537,11 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
             r['_off_c'] += delta * o / (o + d)
             r['_def_c'] += delta * d / (o + d)
     # 4. standardize each composite within the window; declared OFF/DEF spread
-    s_off, s_def = math.sqrt(off_spread), math.sqrt(1 - off_spread)
+    if off_spread is None:   # each end keeps the spread it has in on-off units
+        s_off = mean_sd([r['_off_c'] for r in modern])[1]
+        s_def = mean_sd([r['_def_c'] for r in modern])[1]
+    else:
+        s_off, s_def = math.sqrt(off_spread), math.sqrt(1 - off_spread)
     for stype in ('RS', 'PO'):
         sub = [r for r in rows if r['type'] == stype]
         by = defaultdict(list)
