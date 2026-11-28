@@ -35,7 +35,7 @@ export function PlayerPhoto({ name, team, photo, seasons, onFail }) {
 }
 
 // The credit the licence asks for: author, licence, source, and that the
-// image is shown altered (cropped to the frame, in greyscale).
+// image is shown altered (cropped to the frame).
 export function PhotoCredit({ photo }) {
   if (!photo) return (
     <p className="pphoto-credit">
@@ -49,7 +49,7 @@ export function PhotoCredit({ photo }) {
         ? <a href={licenceUrl} target="_blank" rel="noopener noreferrer license">{licence}</a>
         : licence.toLowerCase() === 'public domain' ? 'public domain' : licence}
       , via <a href={page(file)} target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.
-      {' '}Cropped and shown in greyscale.
+      {' '}Cropped.
     </p>
   );
 }
