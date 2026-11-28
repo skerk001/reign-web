@@ -24,7 +24,6 @@
 /* ── Profile band ── */
 .prof-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 32px; }
 .prof-id { display: flex; align-items: flex-start; gap: 24px; }
-.prof-crest { margin-top: 2px; }
 .prof-idtext { min-width: 0; }
 .prof-name { overflow-wrap: anywhere; }
 .prof-meta { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--on-black-2); font-size: 0.9375rem; }
@@ -98,7 +97,6 @@
   .pl-item { grid-template-columns: 22px auto minmax(0, 1fr) auto; gap: 10px; }
   .prof-top { margin-bottom: 24px; }
   .prof-id { gap: 14px; }
-  .prof-crest svg { width: 44px; height: 55px; }
   .prof-meta { font-size: 0.875rem; }
   .prof-stats { margin-top: 24px; gap: 18px 28px; }
   .prof-stat dd { font-size: 1.75rem; }

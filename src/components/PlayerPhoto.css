@@ -1,0 +1,11 @@
+/* Portrait frame for a player's photo. Greyscale pulls a 1950s press shot and
+   a modern arena photo into one look; the gold bar echoes the team banner. */
+.pphoto { display: block; flex: none; width: 132px; height: 176px; border-top: 6px solid var(--gold); background: #1a1a1a; overflow: hidden; }
+.pphoto-art svg { display: block; width: 100%; height: 100%; }
+.pphoto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; filter: grayscale(1) contrast(1.05); }
+.pphoto-credit { margin-top: 10px; font-size: 0.75rem; line-height: 1.4; color: var(--on-black-muted); max-width: 70ch; }
+.pphoto-credit a { color: var(--on-black-2); }
+
+@media (max-width: 720px) {
+  .pphoto { width: 84px; height: 112px; border-top-width: 4px; }
+}
