@@ -46,6 +46,7 @@ The score REIGN 3 replaced is kept in every season row as `reign_v1`, `reign_v1_
 - **Line of succession** — Landing chart of who held the top REIGN in each of 80 seasons
 - **Leaderboard** — Sortable rankings with era filtering, 1yr/3yr/5yr peak views, clutch stats, and an 8-game minimum for playoff runs
 - **Player Profiles** — Career arcs, skill radar, season heatmaps, award shelf for 3,484 players
+- **Player photos** — Profile headers show a free-licence photo from Wikimedia Commons where a usable one exists (about 2,080 players), credited as the licence requires, with the team banner as fallback. Rebuild the list with `python3 scripts/build_player_photos.py`; override or remove a photo in `scripts/inputs/photo_overrides.json`
 - **Head-to-Head Compare** — Side-by-side stats, peak bars, trajectory overlay, radar, PNG export
 - **Eras** — Deep-dive into each era with evolution charts and cross-era tables
 - **Charts** — League trends, OFF vs DEF scatter, age distribution, REIGN distribution

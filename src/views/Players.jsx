@@ -3,6 +3,7 @@ import { formatReign } from '../utils/format';
 import { fuzzySearch } from '../utils/fuzzySearch';
 import { useJSON, useAllSeasons } from '../hooks/useData';
 import { PlayerCrest } from '../components/PlayerArt';
+import { PlayerPhoto, PhotoCredit } from '../components/PlayerPhoto';
 import { PercentileBars } from '../components/PlayerCharts';
 import { reignBg, offBg, defBg, relTsBg, clutchBg, heatStyle } from '../utils/heatmap';
 import { teamPalette } from '../utils/playerArt';
@@ -165,6 +166,10 @@ function PlayerProfile({ name, seasons, onBack, onCompare }) {
   const [tableMode, setTableMode] = useState('rs'); // rs | po | rs-clutch | po-clutch
   const [radarMode, setRadarMode] = useState('peak'); // peak or career
   const { data: awards } = useJSON('/data/awards.json');
+  const { data: photos } = useJSON('/data/player_photos.json');
+  // A photo that fails to load is dropped, so the banner and no credit show.
+  const [badPhoto, setBadPhoto] = useState(null);
+  const photo = photos?.[name] && photos[name][0] !== badPhoto ? photos[name] : null;
   const playerAwards = useMemo(() => awards?.find(a => a.name === name) || null, [awards, name]);
   const rs = useMemo(() => seasons?.filter(r => r.name === name && r.type === 'RS').sort((a,b) => a.year - b.year) || [], [name, seasons]);
   const po = useMemo(() => seasons?.filter(r => r.name === name && r.type === 'PO').sort((a,b) => a.year - b.year) || [], [name, seasons]);
@@ -245,7 +250,7 @@ function PlayerProfile({ name, seasons, onBack, onCompare }) {
             {onCompare && <button className="btn" onClick={() => onCompare(name)}>Compare with another player</button>}
           </div>
           <div className="prof-id">
-            <PlayerCrest name={name} team={peak.team} size={72} className="prof-crest" />
+            <PlayerPhoto name={name} team={peak.team} photo={photo} onFail={setBadPhoto} />
             <div className="prof-idtext">
               <h1 className="band-title prof-name">{name}</h1>
               <p className="prof-meta">
@@ -254,6 +259,7 @@ function PlayerProfile({ name, seasons, onBack, onCompare }) {
                 <span>{rs.length} regular {rs.length === 1 ? 'season' : 'seasons'}{po.length > 0 && `, ${po.length} playoff ${po.length === 1 ? 'run' : 'runs'}`}</span>
                 <span>{eras.join(' and ')} {eras.length === 1 ? 'era' : 'eras'}</span>
               </p>
+              <PhotoCredit photo={photo} />
             </div>
           </div>
           <dl className="prof-stats">
