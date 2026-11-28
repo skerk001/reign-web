@@ -57,11 +57,15 @@ def pearson(x, y):
 class Model:
     """One engine configuration, scored and reduced to scorecard rows."""
 
-    def __init__(self, rows, score_kw=None, season_ok=OPEN, label='model', controls=(), adjust=None):
+    def __init__(self, rows, score_kw=None, season_ok=OPEN, label='model', controls=(), adjust=None, lockbox=False):
         """adjust(model) -> (box_extra, post): box_extra(row) is added to the
         even-fit box estimate in metrics b and c; post() rewrites r['r3'] for
         covered rows after scoring."""
         self.rows, self.label, self.ok = rows, label, season_ok
+        # lockbox=True: weights still come from non-lockbox seasons, but the
+        # metrics are read on the lockbox seasons, which no fit has seen.
+        ev = LOCK if lockbox else season_ok
+        self.ev, self.lockbox = ev, lockbox
         kw = dict(score_kw or {})
         list(R.standardize(rows))
         self.w, self.n_cal = R.calibrate(rows, use=season_ok, controls=controls)
@@ -80,7 +84,8 @@ class Model:
         a = []
         for (n, y), r in rs.items():
             nx = rs.get((n, y + 1))
-            if not nx or not season_ok(y) or not season_ok(y + 1) or not R.qualified(r):
+            pair_ok = (LOCK(y) or LOCK(y + 1)) if lockbox else (season_ok(y) and season_ok(y + 1))
+            if not nx or not pair_ok or not R.qualified(r):
                 continue
             if not nx['_onoff'] or nx['_onoff'][0] < 1000 or y < 1995:
                 continue
@@ -88,11 +93,12 @@ class Model:
                 continue
             a.append((y, r['r3'][2], nx['_onoff'][1]))
         # b: out-of-sample box prediction of on-off
-        b = [(r['year'], box(r, self.w_even), r['_onoff'][1]) for r in rs.values()
-             if season_ok(r['year']) and r['year'] % 2 == 1 and R.CAL_YEARS[0] <= r['year'] <= R.CAL_YEARS[1]
+        wb = self.w if lockbox else self.w_even
+        b = [(r['year'], box(r, wb), r['_onoff'][1]) for r in rs.values()
+             if ev(r['year']) and (lockbox or r['year'] % 2 == 1) and R.CAL_YEARS[0] <= r['year'] <= R.CAL_YEARS[1]
              and r['_onoff'] and r['_onoff'][0] >= 1500]
         # c: team additivity on test seasons
-        c = self._teams(rs, lambda r: box(r, self.w_even))
+        c = self._teams(rs, lambda r: box(r, wb))
         self.A, self.B, self.C = (np.array(v, float) for v in (a, b, c))
         self.scores = {k: r['r3'] for k, r in rs.items()}
 
@@ -105,7 +111,8 @@ class Model:
         for era in ('classic', 'modern'):
             for raw in RAW[era]:
                 y = raw['year']
-                if raw['type'] != 'RS' or y < R.CAL_YEARS[0] or y % 2 == 0 or not self.ok(y) or R.is_combined(raw.get('team')):
+                if (raw['type'] != 'RS' or y < R.CAL_YEARS[0] or y > R.CAL_YEARS[1] or not self.ev(y)
+                        or (not self.lockbox and y % 2 == 0) or R.is_combined(raw.get('team'))):
                     continue
                 r = rs.get((raw['name'], y))
                 key = next(((cd, y) for cd in [raw['team']] + R.TEAM_ALIAS.get(raw['team'], []) if (cd, y) in ratings), None)
@@ -245,8 +252,39 @@ def show_guard(g, label=''):
         print('  f worst top-50 retention:', g['f'])
 
 
+def boot_ci(model, key, fn):
+    return tuple(np.percentile(_boot([model], key, fn)[0], [2.5, 97.5]))
+
+
+def lockbox_report(rows):
+    inside = Model(rows, label='non-lockbox')
+    locked = Model(rows, label='lockbox', lockbox=True)
+    print('weights (fitted on non-lockbox seasons):', {k: round(v, 3) for k, v in locked.w.items()})
+    for name, m in (('non-lockbox', inside), ('LOCKBOX', locked)):
+        mt = m.metrics()
+        print(name, 'n', mt['n'])
+        for k, key, fn in (('a', 'A', spearman), ('b', 'B', spearman), ('c', 'C', pearson)):
+            lo, hi = boot_ci(m, key, fn)
+            print(f'  {k}: {mt[k]:.4f}  95% [{lo:.3f}, {hi:.3f}]')
+    # guardrails d and e on the full data, one-season gaps
+    Q = [r for r in rows if r['type'] == 'RS' and R.qualified(r)]
+    idx = {(r['name'], r['year']): r['r3'][2] for r in Q}
+    jump = lambda y: (lambda d: sum(d) / len(d))([idx[(n, y + 1)] - v for (n, yy), v in idx.items() if yy == y and (n, y + 1) in idx])
+    for b in (1962, 1972, 1995, 2012):
+        near = max(abs(jump(y)) for y in range(b - 4, b + 5) if y != b)
+        print(f'  d {b}: jump {jump(b):+.2f}  normal {near:.2f}  margin {abs(jump(b)) - near:+.2f}')
+    dec = defaultdict(list)
+    for r in Q:
+        dec[r['year'] // 10 * 10].append(r['r3'][2])
+    p99 = {d: round(R.quantile(v, .99), 1) for d, v in sorted(dec.items())}
+    print('  e p99 by decade (all seasons):', p99, 'range %.2f' % (max(p99.values()) - min(p99.values())))
+
+
 if __name__ == '__main__':
     rows = load()
+    if '--lockbox' in sys.argv:
+        lockbox_report(rows)
+        sys.exit()
     base = Model(rows, label='current engine')
     print('weights', {k: round(v, 3) for k, v in base.w.items()}, 'n_cal', base.n_cal)
     print(base.metrics())

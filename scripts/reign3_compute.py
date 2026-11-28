@@ -22,10 +22,10 @@ MODEL
      rebound split start in 1973-74, turnovers in 1977-78, total rebounds in
      1950-51. A stat that did not exist contributes nothing; it is never
      estimated.
-  3. Scorekeeper reliability. Hand-tallied steals, blocks and rebounds were
-     recorded less consistently in earlier decades, so their z-scores are
-     shrunk toward league average by a declared factor (RELIABILITY). Extreme
-     values compress most; average seasons do not move.
+  3. Scorekeeper reliability. Hand-tallied steals, blocks, rebounds and
+     (before 1996-97) assists are shrunk toward league average by a declared
+     factor (RELIABILITY). Extreme values compress most; average seasons do
+     not move. The sizes are declared, not measured.
   4. Weights come from impact, not opinion. The box-score weights are the
      coefficients of a minutes-weighted regression of net on-off on the
      z-scores, over every 1996+ regular season. Sign guardrails only
@@ -241,7 +241,7 @@ def merge_splits(rows):
             out.extend(uniq)
             continue
         m = dict(uniq[0])
-        for k in set().union(*uniq):
+        for k in set().union(*uniq) - {'year', 'age'}:
             vals = [(num(r.get(k)), num(r.get('gp')) or 0) for r in uniq]
             if any(v is None for v, _ in vals):
                 continue
@@ -749,6 +749,9 @@ def report(rows, info, val):
     L += ['# REIGN 3: computation report', '',
           'Built from raw statistics only, by `scripts/reign3_compute.py`. Nothing here is fitted to '
           'earlier REIGN scores, and no ranking was used as a constraint. The live site is unchanged.', '',
+          'This version follows the audit recorded in [`REIGN_3_AUDIT_LOG.md`](REIGN_3_AUDIT_LOG.md): assists before '
+          '1996-97 are now shrunk for scorekeeper reliability, and seasons split by a mid-season trade are scored as '
+          'one season. Four further changes were tested against a pre-declared scorecard and rejected.', '',
           '## Weights', '',
           f"Fitted once, on {info['n_cal']:,} regular seasons from {season(CAL_YEARS[0])} to "
           f"{season(CAL_YEARS[1])}: a minutes-weighted regression of net on-off per 100 possessions on "

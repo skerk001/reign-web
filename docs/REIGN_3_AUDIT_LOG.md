@@ -229,3 +229,73 @@ No metric improves, and the persistence slope is zero on one half of the data an
 - Guardrail d measured across one season on all four boundaries, and e over every decade, on the full data.
 - No change was accepted on the scorecard, so there is nothing for the lockbox to contradict; the owner-fixed assist factor is exempt. The comparison shows whether the in-sample figures were optimistic.
 - After the lockbox is read, the shipped engine fits its weights on every season from 1996-97 to 2024-25, lockbox included, and nothing else changes.
+
+## Round 4 (continued)
+
+**Reviewer's finding: flaw found (in the test's design; the code matches the pre-registration).**
+
+- *The persistence slope is noise, and it gated b and c.* Unclipped, the even-season slope is −0.13 (95% −0.96 to +0.70) and the all-season slope +0.32 (−0.27 to +0.98). The zero was the clip on a small negative estimate.
+- *b and c at exactly zero were mechanical*, so the reviewer ran the direct test: coefficients fitted on even seasons at full weight, odd seasons out of sample. b 0.4484 → 0.4487 (−0.0057 to +0.0070); c 0.7871 → 0.7957 (−0.0015 to +0.0170). A joint fit with the box stats gives b 0.4494 (−0.0057 to +0.0089), c 0.7907 (−0.0064 to +0.0132). A half-weight variant chosen after the fact puts c at +0.0016 to +0.0108; that one is exploratory.
+- *Rule ambiguity:* "reject without scoring if the slope is zero" did not say which fit; the script scored anyway.
+- *Metric a was partly in-sample* for the all-season fit (bias in the change's favour; a was still null).
+- Sound: z-scores, the join (241 of 10,974 rows more than 10% off on minutes, one name collision), score-unit conversion, no lockbox leak, no change to any baseline z-score or weight.
+
+**Verdict: rejected.** The direct test confirms there is no out-of-sample gain in predicting on-off. Team additivity leans positive but does not clear its interval in either pre-registered form. Recorded as a lead: these inputs may help team additivity at a weight below what the regression gives, which would need its own pre-registered round and more seasons than are on hand.
+
+**Stopping.** Rounds 2, 3 and 4 accepted nothing. The rounds end here.
+
+## Lockbox (opened once)
+
+Weights fitted on non-lockbox seasons; metrics read on seasons no fit or evaluation had touched.
+
+| Metric | Non-lockbox | 95% interval | Lockbox | 95% interval |
+|---|---|---|---|---|
+| a | 0.196 | 0.135 to 0.245 | 0.249 | 0.199 to 0.297 |
+| b | 0.448 | 0.404 to 0.482 | 0.487 | 0.452 to 0.518 |
+| c | 0.791 | 0.750 to 0.830 | 0.802 | 0.768 to 0.834 |
+
+(The non-lockbox c is 0.791 on 229 team-seasons here rather than 0.787 on 253, because the lockbox code path also drops the 2025-26 season, which lies outside the calibration years.)
+
+The lockbox figures are at least as high as the in-sample ones on every metric, so the figures used during the rounds were not optimistic.
+
+Guardrails on the full data, one-season gaps:
+
+| Boundary | Jump | Normal range | Margin |
+|---|---|---|---|
+| 1962-63 to 1963-64 | −1.16 | 1.16 | 0.00 |
+| 1972-73 to 1973-74 | +0.25 | 1.11 | −0.87 |
+| 1995-96 to 1996-97 | −0.27 | 0.84 | −0.57 |
+| 2012-13 to 2013-14 | +0.14 | 0.91 | −0.77 |
+
+Guardrail d holds everywhere. **Guardrail e does not hold on the full data.** With the shipped weights the 99th percentile runs from 16.6 (1940s) to 18.9 (1960s), a range of 2.3 against the limit of 2. The cause is the assist factor: without it the range is 1.8 (1960s 18.2, 1980s 17.4); with it the 1960s rise to 18.9 and the 1980s fall to 17.1, because shrinking assists compresses guards in those decades and the within-window re-standardization lifts everyone else. On the non-lockbox seasons alone the same change had narrowed the range (2.37 → 1.92), which is why it passed in round 1.
+
+The brief says to revert an accepted change the lockbox contradicts. The assist factor is owner-fixed and exempt from the acceptance test, so it is **kept and flagged**: at its declared size of 0.85 it breaks guardrail e by 0.3 on the full data. Its size was not re-tuned after the lockbox was opened, since that would be fitting to it.
+
+## Outcome
+
+**Changed**
+- Assists before 1996-97 carry a reliability factor (0.85 through 1984-85, rising to 1.0 at 1996-97). Owner-fixed.
+- Seasons split by a mid-season trade (294, from 1988-89 to 2012-13) are scored as one season. Bug fix.
+- The shipped weights are fitted on every season from 1996-97 to 2024-25, as before.
+
+**Tried and rejected**
+1. Sizing the reliability factors from carry-over across team changes: the test cannot measure scorekeeper bias.
+2. A data-derived offense/defense split: it inherits the declared team-defense share, and the scorecard cannot distinguish offense shares from 0.3 to 0.7.
+3. Weights fitted with position held constant: no metric moved; two of three could not have.
+4. Eight play-by-play inputs as an adjustment: no out-of-sample gain on on-off; team additivity leaned positive without clearing its interval.
+
+**Reliability factors.** None rests on evidence. All are declared: steals and blocks, rebounds, assists.
+
+**Assumptions still unsupported by evidence**
+- The sizes of every scorekeeper-reliability factor (needs home-and-road splits).
+- Offense carries 60% of the spread.
+- Team defense supplies 30% of defensive spread, 50% before 1973-74.
+- The division of the on-off adjustment between offense and defense.
+- The backup-comparison bias in the weights is unmeasured: round 3 could not detect it either way.
+- Window of five seasons, z cap of 5, the 15-minute and games thresholds, per-36 rates rather than per possession, and playoff sample handling: not reached before the stopping rule.
+
+**Limits of this audit**
+- The scorecard is weak where it matters most. Metric a has an interval about 0.11 wide; b cannot improve under any change that only reweights existing inputs; c is blind to position-level changes. Three of four reviewers found the test design, not the code, to be the limiting factor.
+- Everything the scorecard measures comes from 1996-97 on. No part of it can judge how seasons before then are scored.
+
+**Leads for a future run**, each needing its own pre-registration: position-relative rebounds, blocks and assists using listed positions (available for every season); play-by-play inputs at a reduced weight judged on team additivity; an adjusted plus-minus computed in the repo from raw stints, if the stint archives can be reached.
