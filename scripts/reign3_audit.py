@@ -56,12 +56,13 @@ def pearson(x, y):
 class Model:
     """One engine configuration, scored and reduced to scorecard rows."""
 
-    def __init__(self, rows, score_kw=None, season_ok=OPEN, label='model'):
+    def __init__(self, rows, score_kw=None, season_ok=OPEN, label='model', controls=()):
         self.rows, self.label, self.ok = rows, label, season_ok
         kw = dict(score_kw or {})
         list(R.standardize(rows))
-        self.w, self.n_cal = R.calibrate(rows, use=season_ok)
-        self.w_even, _ = R.calibrate(rows, use=lambda y: season_ok(y) and y % 2 == 0)
+        self.w, self.n_cal = R.calibrate(rows, use=season_ok, controls=controls)
+        self.w_even, _ = R.calibrate(rows, use=lambda y: season_ok(y) and y % 2 == 0, controls=controls)
+        kw.setdefault('fit_ok', season_ok)
         self.info = R.score(rows, self.w, **kw)
         self.kw = kw
         stats = list(self.w)
@@ -200,7 +201,7 @@ def guardrails(model, f_trials=True):
                 w[s] *= m
                 trials.append((f'{s} x{m}', w, {}))
         kw0 = dict(share=R.TEAM_DEF_SHARE, share_early=R.TEAM_DEF_SHARE_EARLY, onoff_k=R.ONOFF_K, off_spread=R.OFF_SPREAD)
-        kw0.update(model.kw)
+        kw0.update({k: v for k, v in model.kw.items() if k != 'fit_ok'})
         for k in ('share', 'share_early', 'onoff_k', 'off_spread'):
             for m in (0.75, 1.25):
                 if kw0[k] is None:

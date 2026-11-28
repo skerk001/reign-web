@@ -401,7 +401,7 @@ def standardize(rows):
 
 # ───────────────────────── calibration ─────────────────────────
 
-def calibrate(rows, years=CAL_YEARS, parity=None, verbose=False, use=None):
+def calibrate(rows, years=CAL_YEARS, parity=None, verbose=False, use=None, controls=()):
     """Box weights = minutes-weighted regression of net on-off per 100 on the
     z-scores, regular seasons in `years`. Sign guardrails by refitting with
     any wrong-signed term removed."""
@@ -410,13 +410,15 @@ def calibrate(rows, years=CAL_YEARS, parity=None, verbose=False, use=None):
               and r['_onoff'] and r['_onoff'][0] >= CAL_MIN_MP
               and all(r['_z'].get(s) is not None for s in stats)
               and (parity is None or r['year'] % 2 == parity)
-              and (use is None or use(r['year']))]
+              and (use is None or use(r['year']))
+              and all(r.get('_ctl', {}).get(c) is not None for c in controls)]
     active = list(stats)
     while True:
-        X = [[r['_z'][s] for s in active] for r in sample]
+        X = [[r['_z'][s] for s in active] + [r['_ctl'][c] for c in controls] for r in sample]
         y = [r['_onoff'][1] for r in sample]
         w = [r['_onoff'][0] for r in sample]
         b0, coef = wls(X, y, w)
+        coef = coef[:len(active)]   # control coefficients are discarded
         bad = [s for s, c in zip(active, coef) if c * SIGN.get(s, 1) < 0]
         if not bad:
             break
@@ -492,7 +494,7 @@ def blend(a, b, how='mean'):
 # ───────────────────────── scoring ─────────────────────────
 
 def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
-          onoff_k=ONOFF_K, off_spread=OFF_SPREAD, field='r3'):
+          onoff_k=ONOFF_K, off_spread=OFF_SPREAD, field='r3', fit_ok=None):
     """Compose OFF and DEF for every row and map to the REIGN scale. Writes
     r[field] = (off, def, total) and r[field + '_flags']."""
     z0 = lambda r, s: r['_z'].get(s) or 0.0
@@ -504,7 +506,8 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
             r['_def_box'] = sum(weights[s] * z0(r, s) for s in DEF_STATS)
         else:   # only total rebounds exist (from 1950-51); nothing before
             r['_def_box'] = weights['dreb'] * z0(r, 'reb')
-    modern = [r for r in rows if r['type'] == 'RS' and r['year'] >= CAL_YEARS[0] and qualified(r)]
+    modern = [r for r in rows if r['type'] == 'RS' and r['year'] >= CAL_YEARS[0] and qualified(r)
+              and (fit_ok is None or fit_ok(r['year']))]
     # The minutes term belongs to both ends: divided by the declared split, or,
     # with off_spread=None, in proportion to the spread of each end's box terms.
     if off_spread is None:
@@ -559,7 +562,8 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
             r['_oz'] = s_off * (r['_off_c'] - mo) / so
             r['_dz'] = s_def * (r['_def_c'] - md) / sd
     # 5. one affine map for every season, anchored on qualified regular seasons
-    pooled = [r['_oz'] + r['_dz'] for r in rows if r['type'] == 'RS' and qualified(r)]
+    pooled = [r['_oz'] + r['_dz'] for r in rows if r['type'] == 'RS' and qualified(r)
+              and (fit_ok is None or fit_ok(r['year']))]
     med, p99 = quantile(pooled, .5), quantile(pooled, .99)
     B = (SCALE_P99 - SCALE_MEDIAN) / (p99 - med)
     A = SCALE_MEDIAN - B * med
