@@ -332,3 +332,11 @@ Before 1973-74 a season's rebounds are now measured against players at the same 
 - *Effect, against league-relative rebounds.* Centres from 1950-51 to 1972-73 fall 0.96 on average (0.70 for seasons at +15 or more); forwards fall 0.32; guards rise 0.71 (0.97 for seasons at +15 or more). All of it is in the defensive score. No season from 1975-76 on moves by more than 0.02.
 - *Guardrails.* 99th-percentile range across decades stays 1.8 (1950s 18.1 → 17.3, 1970s 17.5 → 17.9). The all-player change from 1972-73 to 1973-74 is +0.27 (normal range 1.11).
 - **Flag: a jump by position at 1973-74.** The rule switches off in one season. Centres who played both years rise 2.36 on average across that boundary, against 1.12 without the rule, so about 1.2 points of a centre's rise in 1973-74 is the rule ending, not the player. Guards go the other way by about 0.7. Two ways to remove it: phase the rule out over several seasons, or apply position-relative rebounds in every era (which would change modern scores and needs the scorecard).
+
+## After the audit: the position rule is phased out (owner decision)
+
+The same-position comparison for rebounds now runs at full strength through 1967-68 and fades in a straight line to nothing at 1973-74 (`POS_REL_FADE`), replacing the one-season switch-off.
+
+- *The jump is gone.* The part of a centre's season-to-season change that comes from the rule is now between +0.14 and +0.33 in each step from 1967-68 to 1973-74, against +1.24 in the single step to 1973-74 before. For guards it is −0.12 to −0.33 a step.
+- *Cost.* Centres of 1968-69 to 1972-73 fall 0.54 on average instead of 1.11; guards of those seasons rise 0.36 instead of 0.75. Seasons through 1967-68 are unchanged from the previous entry (centres −0.89, guards +0.69).
+- *Guardrails.* 99th-percentile range across decades 1.8. All-player change from 1972-73 to 1973-74: +0.25 (normal range 1.11).

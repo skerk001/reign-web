@@ -4,7 +4,7 @@ Built from raw statistics only, by `scripts/reign3_compute.py`. Nothing here is 
 
 This version follows the audit recorded in [`REIGN_3_AUDIT_LOG.md`](REIGN_3_AUDIT_LOG.md): assists before 1996-97 are now shrunk for scorekeeper reliability, and seasons split by a mid-season trade are scored as one season. Four further changes were tested against a pre-declared scorecard and rejected.
 
-Three owner decisions made after the audit are also in: assist trust before 1996-97 set to 0.92, rebound trust before 1973-74 lowered to 0.70–0.80, and rebounds before 1973-74 measured against players at the same listed position. The last one moves centres up by about 1.2 points between 1972-73 and 1973-74, when it switches off; see the log.
+Three owner decisions made after the audit are also in: assist trust before 1996-97 set to 0.92, rebound trust before 1973-74 lowered to 0.70–0.80, and rebounds before 1973-74 measured against players at the same listed position, at full strength through 1967-68 and fading out by 1973-74.
 
 ## Weights
 
@@ -32,9 +32,9 @@ Average change in score for the same players between consecutive seasons. "Norma
 
 | Seasons | REIGN 3 | normal | current REIGN | normal |
 |---|---|---|---|---|
-| 1962-63 to 1963-64 | -1.20 | ±1.24 | -3.19 | ±1.00 |
-| 1972-73 to 1973-74 | +0.27 | ±1.11 | +1.41 | ±2.09 |
-| 1995-96 to 1996-97 | -0.26 | ±0.83 | -0.32 | ±0.36 |
+| 1962-63 to 1963-64 | -1.19 | ±1.24 | -3.19 | ±1.00 |
+| 1972-73 to 1973-74 | +0.25 | ±1.11 | +1.41 | ±2.09 |
+| 1995-96 to 1996-97 | -0.27 | ±0.83 | -0.32 | ±0.36 |
 | 2012-13 to 2013-14 | +0.15 | ±0.92 | +0.74 | ±0.43 |
 
 ### 2. The scale holds across decades (qualified regular seasons)
@@ -44,7 +44,7 @@ Average change in score for the same players between consecutive seasons. "Norma
 | 1940s | +1.9 | 16.6 | 27.0 | 2 | +1.0 | 10.1 | 16.1 | 0 |
 | 1950s | +2.3 | 17.3 | 27.9 | 3 | +3.6 | 14.3 | 20.0 | 0 |
 | 1960s | +2.4 | 18.4 | 24.4 | 6 | +3.2 | 15.8 | 18.2 | 0 |
-| 1970s | +2.4 | 17.9 | 23.3 | 8 | +2.9 | 14.4 | 20.3 | 2 |
+| 1970s | +2.4 | 17.9 | 23.9 | 8 | +2.9 | 14.4 | 20.3 | 2 |
 | 1980s | +2.4 | 17.3 | 23.8 | 5 | +2.6 | 17.7 | 26.6 | 15 |
 | 1990s | +2.4 | 17.2 | 24.5 | 11 | +2.5 | 18.2 | 25.9 | 11 |
 | 2000s | +2.4 | 17.1 | 26.1 | 7 | +2.6 | 18.5 | 26.5 | 16 |
@@ -72,30 +72,30 @@ Each declared number moved on its own. "Top 50 kept" counts how many of the 50 b
 
 | Change | Top 50 kept | Rank correlation, all seasons | Best season |
 |---|---|---|---|
-| scor weight x0.75 | 47 | 1.000 | Stephen Curry 2015-16 |
-| scor weight x1.25 | 47 | 1.000 | Stephen Curry 2015-16 |
-| eff weight x0.75 | 45 | 0.997 | Stephen Curry 2015-16 |
+| scor weight x0.75 | 48 | 1.000 | Stephen Curry 2015-16 |
+| scor weight x1.25 | 48 | 1.000 | Stephen Curry 2015-16 |
+| eff weight x0.75 | 46 | 0.997 | Stephen Curry 2015-16 |
 | eff weight x1.25 | 47 | 0.998 | Stephen Curry 2015-16 |
 | ast weight x0.75 | 44 | 0.995 | George Mikan 1950-51 |
-| ast weight x1.25 | 44 | 0.996 | Stephen Curry 2015-16 |
+| ast weight x1.25 | 45 | 0.996 | Stephen Curry 2015-16 |
 | tov weight x0.75 | 46 | 0.996 | Stephen Curry 2015-16 |
 | tov weight x1.25 | 48 | 0.997 | George Mikan 1950-51 |
 | oreb weight x0.75 | 48 | 1.000 | Stephen Curry 2015-16 |
 | oreb weight x1.25 | 50 | 1.000 | Stephen Curry 2015-16 |
 | stl weight x0.75 | 46 | 0.998 | Stephen Curry 2015-16 |
 | stl weight x1.25 | 46 | 0.998 | Stephen Curry 2015-16 |
-| blk weight x0.75 | 46 | 0.999 | Stephen Curry 2015-16 |
+| blk weight x0.75 | 47 | 0.999 | Stephen Curry 2015-16 |
 | blk weight x1.25 | 48 | 0.999 | Stephen Curry 2015-16 |
-| dreb weight x0.75 | 47 | 0.999 | Stephen Curry 2015-16 |
-| dreb weight x1.25 | 47 | 0.999 | Stephen Curry 2015-16 |
-| min weight x0.75 | 47 | 0.997 | Stephen Curry 2015-16 |
+| dreb weight x0.75 | 46 | 0.999 | Stephen Curry 2015-16 |
+| dreb weight x1.25 | 48 | 0.999 | Stephen Curry 2015-16 |
+| min weight x0.75 | 48 | 0.997 | Stephen Curry 2015-16 |
 | min weight x1.25 | 48 | 0.998 | Stephen Curry 2015-16 |
 | team defense share 0.15 | 46 | 0.995 | Stephen Curry 2015-16 |
-| team defense share 0.45 | 46 | 0.997 | Stephen Curry 2015-16 |
+| team defense share 0.45 | 47 | 0.997 | Stephen Curry 2015-16 |
 | offense share of spread 0.5 | 48 | 0.998 | Stephen Curry 2015-16 |
 | offense share of spread 0.7 | 45 | 0.998 | Stephen Curry 2015-16 |
 | no on-off nudge | 44 | 0.996 | George Mikan 1950-51 |
-| on-off half-weight at 10000 min | 44 | 0.997 | Stephen Curry 2015-16 |
+| on-off half-weight at 10000 min | 45 | 0.997 | Stephen Curry 2015-16 |
 | on-off half-weight at 40000 min | 47 | 0.999 | Stephen Curry 2015-16 |
 | no scorekeeper shrinkage | 48 | 0.999 | Stephen Curry 2015-16 |
 
@@ -134,15 +134,15 @@ Rank correlation with current REIGN over all qualified regular seasons: **0.87**
 | 14 | David Robinson | 1991-92 | **+24.5** | +7.7 | +16.8 | +19.8 |
 | 15 | Wilt Chamberlain | 1967-68 | **+24.4** | +10.8 | +13.6 | +18.2 |
 | 16 | LeBron James | 2009-10 | **+24.0** | +15.1 | +8.9 | +25.6 |
-| 17 | Michael Jordan | 1987-88 | **+23.8** | +12.8 | +10.9 | +26.6 |
-| 18 | John Stockton | 1987-88 | **+23.6** | +13.0 | +10.6 | +17.7 |
-| 19 | John Stockton | 1988-89 | **+23.4** | +11.0 | +12.4 | +18.7 |
-| 20 | Kareem Abdul-Jabbar | 1971-72 | **+23.3** | +13.2 | +10.0 | +15.6 |
+| 17 | Kareem Abdul-Jabbar | 1971-72 | **+23.9** | +13.2 | +10.7 | +15.6 |
+| 18 | Michael Jordan | 1987-88 | **+23.8** | +12.8 | +10.9 | +26.6 |
+| 19 | John Stockton | 1987-88 | **+23.6** | +13.0 | +10.6 | +17.7 |
+| 20 | John Stockton | 1988-89 | **+23.4** | +11.0 | +12.4 | +18.7 |
 | 21 | Chris Paul | 2007-08 | **+23.2** | +14.4 | +8.9 | +21.9 |
-| 22 | Walt Frazier | 1969-70 | **+23.2** | +11.4 | +11.7 | +15.7 |
-| 23 | Chris Paul | 2013-14 | **+23.1** | +15.2 | +7.9 | +20.5 |
-| 24 | Stephen Curry | 2016-17 | **+23.1** | +14.4 | +8.7 | +19.9 |
-| 25 | Michael Jordan | 1990-91 | **+23.1** | +13.6 | +9.6 | +25.9 |
+| 22 | Chris Paul | 2013-14 | **+23.1** | +15.2 | +7.9 | +20.5 |
+| 23 | Stephen Curry | 2016-17 | **+23.1** | +14.4 | +8.7 | +19.9 |
+| 24 | Michael Jordan | 1990-91 | **+23.1** | +13.6 | +9.6 | +25.9 |
+| 25 | Kawhi Leonard | 2015-16 | **+22.9** | +10.9 | +12.1 | +20.0 |
 
 ### Best season per player, top 10 by era
 
@@ -167,14 +167,14 @@ Rank correlation with current REIGN over all qualified regular seasons: **0.87**
 |---|---|---|---|---|---|---|
 | 1 | David Robinson | 1991-92 | **+24.5** | +7.7 | +16.8 | +19.8 |
 | 2 | Wilt Chamberlain | 1967-68 | **+24.4** | +10.8 | +13.6 | +18.2 |
-| 3 | Michael Jordan | 1987-88 | **+23.8** | +12.8 | +10.9 | +26.6 |
-| 4 | John Stockton | 1987-88 | **+23.6** | +13.0 | +10.6 | +17.7 |
-| 5 | Kareem Abdul-Jabbar | 1971-72 | **+23.3** | +13.2 | +10.0 | +15.6 |
-| 6 | Walt Frazier | 1969-70 | **+23.2** | +11.4 | +11.7 | +15.7 |
-| 7 | Bobby Jones (1976-86) | 1976-77 | **+21.8** | +8.6 | +13.1 | +12.0 |
+| 3 | Kareem Abdul-Jabbar | 1971-72 | **+23.9** | +13.2 | +10.7 | +15.6 |
+| 4 | Michael Jordan | 1987-88 | **+23.8** | +12.8 | +10.9 | +26.6 |
+| 5 | John Stockton | 1987-88 | **+23.6** | +13.0 | +10.6 | +17.7 |
+| 6 | Walt Frazier | 1969-70 | **+22.9** | +11.4 | +11.4 | +15.7 |
+| 7 | Bobby Jones (1976-86) | 1976-77 | **+21.8** | +8.7 | +13.1 | +12.0 |
 | 8 | Oscar Robertson | 1963-64 | **+21.7** | +16.7 | +5.1 | +13.8 |
-| 9 | Jerry West | 1971-72 | **+20.8** | +12.9 | +7.9 | +14.3 |
-| 10 | Magic Johnson | 1980-81 | **+20.5** | +9.7 | +10.8 | +18.5 |
+| 9 | Magic Johnson | 1980-81 | **+20.5** | +9.7 | +10.8 | +18.5 |
+| 10 | Hakeem Olajuwon | 1992-93 | **+20.4** | +6.7 | +13.6 | +17.6 |
 
 **Classic** (1996–2012)
 
@@ -216,12 +216,12 @@ Playoff scores are measured against the playoff field, a stronger group than the
 | 2 | LeBron James | 2008-09 | 14 | **+22.6** | +14.1 | +8.5 | +25.6 |
 | 3 | George Mikan | 1948-49 | 10 | **+21.1** | +16.8 | +4.3 | +15.1 |
 | 4 | Kawhi Leonard | 2016-17 | 12 | **+20.5** | +12.5 | +8.0 | +25.9 |
-| 5 | Walt Frazier | 1969-70 | 19 | **+19.5** | +7.4 | +12.1 | +11.6 |
-| 6 | Kareem Abdul-Jabbar | 1973-74 | 16 | **+19.5** | +11.3 | +8.2 | +16.8 |
-| 7 | John Stockton | 1987-88 | 11 | **+19.4** | +8.8 | +10.6 | +17.6 |
-| 8 | Bill Russell | 1961-62 | 14 | **+19.2** | +5.9 | +13.2 | +16.4 |
-| 9 | Chris Paul | 2007-08 | 12 | **+19.1** | +14.1 | +5.0 | +19.9 |
-| 10 | Kawhi Leonard | 2015-16 | 10 | **+19.0** | +6.7 | +12.3 | +15.2 |
+| 5 | Kareem Abdul-Jabbar | 1973-74 | 16 | **+19.4** | +11.3 | +8.1 | +16.8 |
+| 6 | John Stockton | 1987-88 | 11 | **+19.4** | +8.8 | +10.6 | +17.6 |
+| 7 | Bill Russell | 1961-62 | 14 | **+19.2** | +5.9 | +13.2 | +16.4 |
+| 8 | Chris Paul | 2007-08 | 12 | **+19.1** | +14.0 | +5.0 | +19.9 |
+| 9 | Kawhi Leonard | 2015-16 | 10 | **+19.0** | +6.7 | +12.3 | +15.2 |
+| 10 | Walt Frazier | 1969-70 | 19 | **+19.0** | +7.4 | +11.6 | +11.6 |
 | 11 | Larry Bird | 1985-86 | 18 | **+18.9** | +9.8 | +9.2 | +21.5 |
 | 12 | Stephen Curry | 2016-17 | 17 | **+18.9** | +11.6 | +7.4 | +20.4 |
 | 13 | Kevin Durant | 2016-17 | 15 | **+18.4** | +11.9 | +6.5 | +21.0 |
@@ -239,15 +239,15 @@ Playoff scores are measured against the playoff field, a stronger group than the
 | up | Nate McMillan | 1993-94 | +3.7 | +14.1 |
 | up | Don Buse | 1977-78 | +3.1 | +13.5 |
 | up | Maurice Cheeks | 1980-81 | +7.5 | +17.4 |
-| up | Arnie Risen | 1948-49 | +5.4 | +15.2 |
 | up | Bobby Jones (1976-86) | 1976-77 | +12.0 | +21.8 |
+| up | Arnie Risen | 1948-49 | +5.4 | +15.2 |
 | up | Eric Snow | 1999-00 | +0.3 | +10.0 |
 | down | Sharone Wright | 1996-97 | -1.8 | -15.7 |
 | down | Winford Boynes | 1980-81 | -3.1 | -16.5 |
 | down | Vasilije Micic | 2024-25 | -1.9 | -14.1 |
 | down | Jim Fritsche | 1953-54 | +0.4 | -11.5 |
-| down | Mark Workman | 1952-53 | +0.7 | -11.0 |
 | down | Bud Stallworth | 1973-74 | -1.0 | -12.7 |
+| down | Mark Workman | 1952-53 | +0.7 | -10.9 |
 | down | Bird Averitt | 1976-77 | -0.8 | -12.4 |
 | down | Gerald Wilkins | 1997-98 | -2.1 | -13.6 |
 | down | Freeman Williams | 1981-82 | -1.2 | -12.1 |

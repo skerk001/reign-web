@@ -28,7 +28,8 @@ MODEL
      not move. The sizes are declared, not measured.
      Before 1973-74, rebounds are measured against players at the same
      listed position (POS_REL_REB), since they are the only individual
-     defensive stat of that era. Owner decision.
+     defensive stat of that era: at full strength through 1967-68, fading
+     to nothing by 1973-74 (POS_REL_FADE). Owner decision.
   4. Weights come from impact, not opinion. The box-score weights are the
      coefficients of a minutes-weighted regression of net on-off on the
      z-scores, over every 1996+ regular season. Sign guardrails only
@@ -107,6 +108,10 @@ RELIABILITY['dreb'] = RELIABILITY['oreb'] = RELIABILITY['reb']
 # position (centre, forward, guard) instead of the whole league. Owner
 # decision; positions from scripts/inputs/positions_pre1973.csv.
 POS_REL_REB = True
+# Strength of the same-position comparison: full through 1967-68, fading in a
+# straight line to nothing at 1973-74, so no position sees a jump when the
+# league-relative steals, blocks and rebound split begin.
+POS_REL_FADE = {1967: 1.0, 1973: 0.0}
 
 TEAM_DEF_SHARE = 0.30   # share of DEF spread from team defense, 1973-74 on
 TEAM_DEF_SHARE_EARLY = 0.50   # before steals and blocks exist
@@ -414,8 +419,12 @@ def standardize(rows):
             vals['eff'] = f['scor'] * (1 - lg / f['_ts']) if lg and f['_ts'] and f['scor'] is not None else None
             for s in ['eff'] + Z_STATS:
                 v, ms = vals.get(s), p.get(s)
-                if s == 'reb' and POS_REL_REB and r.get('_pos') and p.get(('reb', r['_pos'])):
-                    ms = p[('reb', r['_pos'])]
+                blend = None
+                if s == 'reb' and POS_REL_REB and r.get('_pos') and p.get(('reb', r['_pos'])) and v is not None and ms:
+                    blend = interp(POS_REL_FADE, r['year'])
+                    mp_, sp_ = p[('reb', r['_pos'])]
+                    v = blend * (v - mp_) / sp_ + (1 - blend) * (v - ms[0]) / ms[1]   # already a z-score
+                    ms = (0.0, 1.0)
                 if v is None or ms is None:
                     z[s] = None
                 else:
@@ -779,8 +788,7 @@ def report(rows, info, val):
           'one season. Four further changes were tested against a pre-declared scorecard and rejected.', '',
           'Three owner decisions made after the audit are also in: assist trust before 1996-97 set to 0.92, rebound '
           'trust before 1973-74 lowered to 0.70–0.80, and rebounds before 1973-74 measured against players at the same '
-          'listed position. The last one moves centres up by about 1.2 points between 1972-73 and 1973-74, when it '
-          'switches off; see the log.', '',
+          'listed position, at full strength through 1967-68 and fading out by 1973-74.', '',
           '## Weights', '',
           f"Fitted once, on {info['n_cal']:,} regular seasons from {season(CAL_YEARS[0])} to "
           f"{season(CAL_YEARS[1])}: a minutes-weighted regression of net on-off per 100 possessions on "
