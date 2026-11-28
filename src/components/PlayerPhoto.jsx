@@ -1,10 +1,11 @@
-import { PlayerCrest } from './PlayerArt';
+import { useMemo } from 'react';
+import { careerArtSVG } from '../utils/careerArt';
 import './PlayerPhoto.css';
 
 // A player's photo from Wikimedia Commons, where a usable free-licence one
 // exists (public/data/player_photos.json, built by
 // scripts/build_player_photos.py). Anything else, including a photo that
-// fails to load, falls back to the team banner.
+// fails to load, falls back to the player's career art (utils/careerArt.js).
 //
 // `photo` is [file, author, licence, licence url, publicDomain, storage path, width].
 
@@ -22,8 +23,9 @@ function src([file, , , , , path, width]) {
 
 // The parent decides whether there is a photo (and drops it if it fails to
 // load, via onFail), so the picture and its credit always appear together.
-export function PlayerPhoto({ name, team, photo, onFail }) {
-  if (!photo) return <PlayerCrest name={name} team={team} size={72} className="prof-crest" />;
+export function PlayerPhoto({ name, team, photo, seasons, onFail }) {
+  const art = useMemo(() => (photo ? null : careerArtSVG({ name, team, seasons })), [photo, name, team, seasons]);
+  if (!photo) return <span className="pphoto pphoto-art" dangerouslySetInnerHTML={{ __html: art }} />;
   return (
     <span className="pphoto">
       <img src={src(photo)} alt={`Photo of ${name}`} width="132" height="176" decoding="async"
@@ -35,7 +37,11 @@ export function PlayerPhoto({ name, team, photo, onFail }) {
 // The credit the licence asks for: author, licence, source, and that the
 // image is shown altered (cropped to the frame, in greyscale).
 export function PhotoCredit({ photo }) {
-  if (!photo) return null;
+  if (!photo) return (
+    <p className="pphoto-credit">
+      Career art: one ring for each season, longer for a higher REIGN. The gold ring is the peak.
+    </p>
+  );
   const [file, author, licence, licenceUrl, publicDomain] = photo;
   return (
     <p className="pphoto-credit">

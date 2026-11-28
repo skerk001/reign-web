@@ -250,7 +250,7 @@ function PlayerProfile({ name, seasons, onBack, onCompare }) {
             {onCompare && <button className="btn" onClick={() => onCompare(name)}>Compare with another player</button>}
           </div>
           <div className="prof-id">
-            <PlayerPhoto name={name} team={peak.team} photo={photo} onFail={setBadPhoto} />
+            <PlayerPhoto name={name} team={peak.team} photo={photo} seasons={rs} onFail={setBadPhoto} />
             <div className="prof-idtext">
               <h1 className="band-title prof-name">{name}</h1>
               <p className="prof-meta">
