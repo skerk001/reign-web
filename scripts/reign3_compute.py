@@ -434,6 +434,151 @@ def standardize(rows):
         yield stype, years
 
 
+_RATED = None
+
+
+def canon(team, year):
+    """Season-file team code -> the code used in team_ratings for that year."""
+    global _RATED
+    if _RATED is None:
+        _RATED = {(t['abbreviation'], int(t['season']) - 1)
+                  for t in csv.DictReader(open(os.path.join(INPUTS, 'team_ratings.csv'), encoding='utf-8'))}
+    for c in [team] + TEAM_ALIAS.get(team, []):
+        if (c, year) in _RATED:
+            return c
+    return team
+
+
+def stints(r, on_off):
+    """[(team, minutes)] for a regular-season row."""
+    y, total = r['year'], (num(r.get('min')) or 0) * (num(r.get('gp')) or 0)
+    if not is_combined(r.get('team')):
+        return [(canon(r['team'], y), total)]
+    if r.get('_stints'):
+        return [(canon(t, y), m) for t, m in r['_stints'] if m > 0]
+    parts = [(t, mp) for t, mp, _ in on_off.get((norm_name(r['name']), y), []) if not is_combined(t) and mp > 0]
+    if parts:
+        return [(canon(t, y), mp) for t, mp in parts]
+    teams = r.get('_split_teams') or []
+    return [(canon(t, y), total / len(teams)) for t in teams] if teams else []
+
+
+def teammate_strength(rows, on_off, quality=None):
+    """Set r['_ts_recent'], r['_ts_same'] (points per 100) on RS rows.
+    `quality(r)` is a teammate's same-season quality; default box-only."""
+    quality = quality or (lambda r: r['_off_box'] + r['_def_box'])
+    rs = [r for r in rows if r['type'] == 'RS']
+    by_player = defaultdict(dict)
+    for r in rs:
+        by_player[r['name']][r['year']] = r
+    first = defaultdict(list)
+    for r in rs:
+        r['_q'] = quality(r)
+        r['_mins'] = (num(r.get('min')) or 0) * (num(r.get('gp')) or 0)
+    for r in rs:   # recent = minutes-weighted mean of the previous three seasons
+        prev = [by_player[r['name']][y] for y in (r['year'] - 1, r['year'] - 2, r['year'] - 3) if y in by_player[r['name']]]
+        w = sum(p['_mins'] for p in prev)
+        r['_q_recent'] = sum(p['_q'] * p['_mins'] for p in prev) / w if w > 0 else None
+        if r['_q_recent'] is None and r['_mins'] > 0:
+            first[r['year']].append(r)
+    rookie = {y: sum(x['_q'] * x['_mins'] for x in v) / sum(x['_mins'] for x in v) for y, v in first.items()}
+    for r in rs:
+        if r['_q_recent'] is None:
+            r['_q_recent'] = rookie.get(r['year'], 0.0)
+    team = defaultdict(lambda: [0.0, 0.0, 0.0])   # minutes, sum q_recent, sum q_same
+    for r in rs:
+        r['_st'] = stints(r, on_off)
+        for t, m in r['_st']:
+            agg = team[(t, r['year'])]
+            agg[0] += m
+            agg[1] += m * r['_q_recent']
+            agg[2] += m * r['_q']
+    for r in rs:
+        num_r = num_s = den = 0.0
+        for t, m in r['_st']:
+            tm, sr, ss = team[(t, r['year'])]
+            others = tm - m
+            if others <= 0:
+                continue
+            num_r += m * (sr - m * r['_q_recent']) / others
+            num_s += m * (ss - m * r['_q']) / others
+            den += m
+        r['_ts_recent'] = num_r / den if den else None
+        r['_ts_same'] = num_s / den if den else None
+    return team
+
+
+
+# Periods over which the team-defense correction is sized: the defensive box
+# estimate is minutes and rebounds before 1973-74, gains steals and blocks
+# then, and is fully trusted (and has on-off beside it) from 1996-97.
+TD_PERIODS = ((1900, 1972), (1973, 1995), (1996, 2100))
+
+
+def _period(y):
+    return next(i for i, (a, b) in enumerate(TD_PERIODS) if a <= y <= b)
+
+
+def teammate_def_z(rows, on_off):
+    """r['_tsd']: teammates' defensive strength (previous three seasons,
+    weighted by this season's minutes), as a z-score within the season.
+    Needs a scored pass first (for the box estimates). Playoff rows take the
+    player's regular-season value."""
+    teammate_strength(rows, on_off, quality=lambda r: r['_def_box'])
+    by = defaultdict(list)
+    rs = {}
+    for r in rows:
+        if r['type'] == 'RS':
+            rs[(r['name'], r['year'])] = r
+            if r.get('_ts_recent') is not None and qualified(r):
+                by[r['year']].append(r['_ts_recent'])
+    par = {y: mean_sd(v) for y, v in by.items()}
+    for r in rows:
+        src = rs.get((r['name'], r['year']))
+        v = src.get('_ts_recent') if src else None
+        ms = par.get(r['year'])
+        r['_tsd'] = (v - ms[0]) / ms[1] if v is not None and ms else None
+        if '_tz' not in r:   # raw team-defense z, kept so the correction can be re-applied
+            m = num(r.get('min')) or 0
+            f = r['_f'].get('teamdef')
+            r['_tz'] = f * 36.0 / m if f is not None and m > 0 else None
+
+
+def fit_team_def_lambda(rows, use=None, parity=None):
+    """Per period: slope, among regular-season team-changers, of the change in
+    a player's team-defense z on the change in his teammates' defensive
+    strength (through the means)."""
+    rs = {(r['name'], r['year']): r for r in rows if r['type'] == 'RS'}
+    acc = [[0.0, 0.0, 0.0, 0.0, 0] for _ in TD_PERIODS]   # sx, sy, sxx, sxy, n
+    for (n, y), r in rs.items():
+        nx = rs.get((n, y + 1))
+        if not nx or (use and not (use(y) and use(y + 1))) or (parity is not None and y % 2 != parity):
+            continue
+        if not qualified(r) or not qualified(nx) or None in (r.get('_tsd'), nx.get('_tsd'), r.get('_tz'), nx.get('_tz')):
+            continue
+        t0, t1 = {t for t, _ in r['_st']}, {t for t, _ in nx['_st']}
+        if len(t0) == 1 and t0 == t1:
+            continue
+        dx, dy = nx['_tsd'] - r['_tsd'], nx['_tz'] - r['_tz']
+        a = acc[_period(y)]
+        a[0] += dx; a[1] += dy; a[2] += dx * dx; a[3] += dx * dy; a[4] += 1
+    out = []
+    for sx, sy, sxx, sxy, n in acc:
+        den = sxx - sx * sx / n if n else 0
+        out.append(((sxy - sx * sy / n) / den if den else 0.0, n))
+    return out
+
+
+def apply_team_def(rows, lambdas):
+    """Team-defense input = (team z - lambda x teammates' strength z) x minutes/36."""
+    for r in rows:
+        if r.get('_tz') is None:
+            continue
+        m = num(r.get('min')) or 0
+        adj = lambdas[_period(r['year'])] * r['_tsd'] if r.get('_tsd') is not None and lambdas else 0.0
+        r['_f']['teamdef'] = (r['_tz'] - adj) * m / 36.0
+
+
 # ───────────────────────── calibration ─────────────────────────
 
 def calibrate(rows, years=CAL_YEARS, parity=None, verbose=False, use=None, controls=()):

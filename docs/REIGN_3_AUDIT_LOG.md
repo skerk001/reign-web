@@ -425,3 +425,60 @@ By period, total slope: 1996-97 on +0.718 → +0.270; before 1996-97 +0.173 → 
 Guardrails: boundary margins 1962 +0.51 → +0.71 (jump −1.40 → −1.46, normal range 0.89 → 0.75); 1972 −1.63 → −1.48; 1995 −0.12 → −0.17; 2012 −0.79 → −0.85. Decade 99th-percentile range 2.33 → 2.06. Top-50 retention 44 → 45. Era balance: mean absolute change by decade 0.07 (1940s), 0.35, 0.50, 0.54, 0.68, 0.63, 0.66, 0.60, 0.58 (2020s); mean change for seasons at +15 or more between −0.27 and +0.49 with no trend. Double counting: correlation of the team term with teammates' defensive strength 0.368 → −0.013.
 
 Under the tolerance set in the first protocol, the 1962 margin rises by 0.20, more than the 0.15 allowed, although the jump itself moves by only 0.06 and most of the rise is the neighbouring years becoming smoother. Sent to review with that stated.
+
+**Reviewer's finding: flaw found in the change, and separate flaws in the test.**
+
+In the change:
+- *One pooled λ does not fit every era.* It is 2.16 before 1973-74 (n = 316), 1.72 for 1973-74 to 1995-96 and 1.12 from 1996-97, because teammates' defensive strength is rebounds-only early (standard deviation 0.15–0.18 against 0.35 later). Before 1973-74 the defense slope only falls 0.48 → 0.19; from 1996-97 it is slightly over-corrected (−0.06).
+- *Guardrail d is broken by the letter* at 1962 (margin +0.51 → +0.71). The jump itself moved 0.06; the other 0.14 is the comparator, which is set by one neighbouring pair of seasons (n = 42).
+- *Some real credit may be removed.* Portability for the quarter of players with the largest team term falls 0.256 → 0.240 (−0.035 to −0.002). One of five subgroups looked at after the fact, so suggestive only.
+- *Playoff rows were not adjusted.*
+
+In the test:
+- *Ordering bug in the experiment script:* the guardrail trials overwrote the box estimates before teammate strength was computed. Clean λ is 1.25, inside the reported interval.
+- *Guardrail j too weak:* correlation of the new team term with the player's own box defense rises 0.10 → 0.18, and of the defense score with teammates' strength flips +0.13 → −0.09; neither was reported.
+- *Guardrail i reported unsigned pooled means only.*
+- *The pre-1996-97 total slope* (+0.17 → −0.20) is not an improvement; it is the offense slope (−0.26) no longer masked.
+
+Sound: leave-one-out, three-season and stint logic; no lockbox pairs in λ or the metrics; λ is not overfit (1.333 on even seasons, 1.329 on odd; cross-fitted defense slope +0.06 to +0.08); its size is plausible.
+
+**Verdict: rejected as built.** The effect is real and the direction of the fix is supported, but a single correction size is wrong for two of three eras and playoff rows were missed.
+
+### Correction 4 (the test)
+
+- *Guardrail d.* The margin compared each boundary with a comparator that itself moves when the model changes. From here a boundary breaks if the absolute jump rises by more than 0.15 where it already exceeds the baseline's normal range; the comparator is fixed at the baseline's.
+- *Guardrail j* now reports three correlations: team term with teammates' defensive strength, team term with the player's own box defense, and defense score with teammates' defensive strength.
+- *Guardrail i* now reports signed means by era alongside the era's λ.
+- Teammate strength is computed inside the engine before any guardrail trial runs.
+
+## Round 2: the team-defense share, revised
+
+**Pre-registration**
+
+- *Change.* As round 1, with three differences. (1) Teammates' defensive strength is turned into a z-score within each season, so its scale is the same whether defense is measured by rebounds alone or by steals, blocks and rebounds. (2) λ is estimated separately for three periods defined by what the defensive box estimate contains: before 1973-74, 1973-74 to 1995-96, and from 1996-97. (3) Playoff rows use the same player's regular-season teammates' strength and the same λ.
+- *Hypothesis.* The defense slope on teammate strength falls toward zero in each of the three periods, without loss of portability.
+- *Primary.* b (defense and total, pooled) with λ cross-fitted: estimated on even seasons and applied to odd, and the reverse, so none of the drop is in-sample. c. a.
+- *Secondary, now pre-registered.* Portability (metric a) for the quarter of players with the largest baseline team term must not fall beyond its interval. The defense slope must fall in each period taken alone.
+- *Guardrails.* d under correction 4, with particular attention to 1972-73 and 1995-96, where λ changes; e; f; i (signed mean change by decade, and for seasons at +15 or more); j (three correlations).
+- *Decision rule.* Accept if the absolute defense slope falls with a paired interval wholly below zero pooled and in each period; a is not worse overall or in the top-team-term quarter; c is not worse; no guardrail breaks. Otherwise reject.
+
+**Result**
+
+λ on the z-scored strength, by period (pairs): before 1973-74 0.32 (333); 1973-74 to 1995-96 0.55 (605); from 1996-97 0.43 (1,328). Even-season and odd-season fits: 0.27 / 0.37, 0.52 / 0.58, 0.46 / 0.39.
+
+Defense slope on teammate strength, cross-fitted:
+
+| | Pairs | Before | After | Change in absolute slope, 95% | |
+|---|---|---|---|---|---|
+| Pooled | 1,935 | +0.481 | −0.008 | −0.508 to −0.285 | better |
+| Before 1973-74 | 316 | +0.479 | +0.045 | −0.496 to +0.293 | not shown |
+| 1973-74 to 1995-96 | 555 | +0.401 | −0.178 | −0.486 to +0.094 | not shown; sign flips |
+| From 1996-97 | 1,064 | +0.531 | +0.079 | −0.503 to −0.392 | better |
+
+Total slope: pooled +0.454 → −0.036 (−0.509 to −0.068); from 1996-97 +0.718 → +0.265 (−0.504 to −0.394); the two earlier periods move to −0.42 and −0.33 with intervals straddling zero, as the offense slope (−0.46, −0.15) is no longer offset.
+
+Other metrics: a 0.1960 → 0.1989 (−0.0070 to +0.0114), same. a for the quarter with the largest team term (n = 293) 0.2297 → 0.2275 (−0.0175 to +0.0186), same. c 0.2017 → 0.1936 (−0.0181 to +0.0012), same.
+
+Guardrails: d, change in absolute jump +0.06 (1962), +0.03 (1972), −0.05 (1995), +0.03 (2012): holds. **e breaks: the decade 99th-percentile range goes from 2.33 to 3.27** (1940s 16.5 → 15.2, 1980s 17.1 → 16.8, 2010s 18.2 → 18.5). f 44 → 45. i: mean absolute change 0.53 to 0.83 by decade; seasons at +15 or more move between −0.58 (1940s, n = 7) and +0.42. j: correlation of the team term with teammates' defensive strength falls from +0.33 / +0.43 / +0.43 to +0.03 / −0.12 / +0.01 across the three periods; with the player's own box defense it rises from about +0.10 to +0.15–0.21; the defense score's correlation with teammates' strength goes from +0.12–0.25 to −0.01 / −0.15 / −0.09. 6,116 of 6,440 qualified playoff rows now move.
+
+Against the pre-registered rule: the pooled defense slope and the 1996-97-on slope fall beyond their intervals, but the two earlier periods do not, the middle period over-corrects, and guardrail e breaks. **Rejected**, pending review.
