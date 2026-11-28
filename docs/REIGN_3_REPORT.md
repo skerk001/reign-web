@@ -1,6 +1,6 @@
 # REIGN 3: computation report
 
-Built from raw statistics only, by `scripts/reign3_compute.py`. Nothing here is fitted to earlier REIGN scores, and no ranking was used as a constraint. The live site is unchanged.
+Built from raw statistics only, by `scripts/reign3_compute.py`. Nothing here is fitted to earlier REIGN scores, and no ranking was used as a constraint. **REIGN 3 is the score the site shows**; the score it replaced is kept in the season files as `reign_v1`.
 
 This version follows the audit recorded in [`REIGN_3_AUDIT_LOG.md`](REIGN_3_AUDIT_LOG.md): assists before 1996-97 are now shrunk for scorekeeper reliability, and seasons split by a mid-season trade are scored as one season. Four further changes were tested against a pre-declared scorecard and rejected.
 
@@ -30,7 +30,7 @@ Team defense supplies 30% of DEF spread from 1973-74 and 50% before. Measured on
 
 Average change in score for the same players between consecutive seasons. "Normal" is the largest change in the eight surrounding years.
 
-| Seasons | REIGN 3 | normal | current REIGN | normal |
+| Seasons | REIGN 3 | normal | previous REIGN | normal |
 |---|---|---|---|---|
 | 1962-63 to 1963-64 | -1.19 | ±1.24 | -3.19 | ±1.00 |
 | 1972-73 to 1973-74 | +0.25 | ±1.11 | +1.41 | ±2.09 |
@@ -39,7 +39,7 @@ Average change in score for the same players between consecutive seasons. "Norma
 
 ### 2. The scale holds across decades (qualified regular seasons)
 
-| Decade | REIGN 3 mean | 99th pct | best | seasons at +20 | current mean | 99th pct | best | at +20 |
+| Decade | REIGN 3 mean | 99th pct | best | seasons at +20 | previous mean | 99th pct | best | at +20 |
 |---|---|---|---|---|---|---|---|---|
 | 1940s | +1.9 | 16.6 | 27.0 | 2 | +1.0 | 10.1 | 16.1 | 0 |
 | 1950s | +2.3 | 17.3 | 27.9 | 3 | +3.6 | 14.3 | 20.0 | 0 |
@@ -58,7 +58,7 @@ MVP votes were never used to build the model. Players with 40 or more games; "ra
 | Metric | Seasons | MVP ranked first | MVP in top 3 | Median rank of MVP | Rank correlation with votes |
 |---|---|---|---|---|---|
 | REIGN 3 | 70 | 51% | 76% | 1 | 0.56 |
-| Current REIGN | 70 | 49% | 77% | 2 | 0.61 |
+| Previous REIGN | 70 | 49% | 77% | 2 | 0.61 |
 | BPM (1973-74 on) | 52 | 52% | 81% | 1 | 0.60 |
 | Win Shares | 70 | 53% | 77% | 1 | 0.62 |
 
@@ -112,11 +112,11 @@ Largest gains if scorekeeper shrinkage is switched off: Slick Watts 1973-74 (+1.
 
 ## Results
 
-Rank correlation with current REIGN over all qualified regular seasons: **0.87**.
+Rank correlation with the previous REIGN over all qualified regular seasons: **0.87**.
 
 ### Top 25 regular seasons
 
-| # | Player | Season | REIGN 3 | Off | Def | Current |
+| # | Player | Season | REIGN 3 | Off | Def | Previous |
 |---|---|---|---|---|---|---|
 | 1 | Stephen Curry | 2015-16 | **+28.8** | +20.6 | +8.2 | +26.6 |
 | 2 | George Mikan | 1950-51 | **+27.9** | +16.3 | +11.6 | +20.0 |
@@ -148,7 +148,7 @@ Rank correlation with current REIGN over all qualified regular seasons: **0.87**
 
 **Pioneer** (1946–1962)
 
-| # | Player | Season | REIGN 3 | Off | Def | Current |
+| # | Player | Season | REIGN 3 | Off | Def | Previous |
 |---|---|---|---|---|---|---|
 | 1 | George Mikan | 1950-51 | **+27.9** | +16.3 | +11.6 | +20.0 |
 | 2 | Andy Phillip | 1950-51 | **+20.8** | +11.0 | +9.8 | +11.1 |
@@ -163,7 +163,7 @@ Rank correlation with current REIGN over all qualified regular seasons: **0.87**
 
 **Legacy** (1963–1995)
 
-| # | Player | Season | REIGN 3 | Off | Def | Current |
+| # | Player | Season | REIGN 3 | Off | Def | Previous |
 |---|---|---|---|---|---|---|
 | 1 | David Robinson | 1991-92 | **+24.5** | +7.7 | +16.8 | +19.8 |
 | 2 | Wilt Chamberlain | 1967-68 | **+24.4** | +10.8 | +13.6 | +18.2 |
@@ -178,7 +178,7 @@ Rank correlation with current REIGN over all qualified regular seasons: **0.87**
 
 **Classic** (1996–2012)
 
-| # | Player | Season | REIGN 3 | Off | Def | Current |
+| # | Player | Season | REIGN 3 | Off | Def | Previous |
 |---|---|---|---|---|---|---|
 | 1 | Chris Paul | 2008-09 | **+26.1** | +16.0 | +10.2 | +24.2 |
 | 2 | LeBron James | 2008-09 | **+25.9** | +14.1 | +11.8 | +26.5 |
@@ -193,7 +193,7 @@ Rank correlation with current REIGN over all qualified regular seasons: **0.87**
 
 **Modern** (2013–2026)
 
-| # | Player | Season | REIGN 3 | Off | Def | Current |
+| # | Player | Season | REIGN 3 | Off | Def | Previous |
 |---|---|---|---|---|---|---|
 | 1 | Stephen Curry | 2015-16 | **+28.8** | +20.6 | +8.2 | +26.6 |
 | 2 | Shai Gilgeous-Alexander | 2025-26 | **+25.7** | +17.3 | +8.4 | +22.3 |
@@ -210,7 +210,7 @@ Rank correlation with current REIGN over all qualified regular seasons: **0.87**
 
 Playoff scores are measured against the playoff field, a stronger group than the regular season.
 
-| # | Player | Playoffs | Games | REIGN 3 | Off | Def | Current |
+| # | Player | Playoffs | Games | REIGN 3 | Off | Def | Previous |
 |---|---|---|---|---|---|---|---|
 | 1 | Kareem Abdul-Jabbar | 1976-77 | 11 | **+22.8** | +14.7 | +8.2 | +17.8 |
 | 2 | LeBron James | 2008-09 | 14 | **+22.6** | +14.1 | +8.5 | +25.6 |
@@ -228,9 +228,9 @@ Playoff scores are measured against the playoff field, a stronger group than the
 | 14 | LeBron James | 2009-10 | 11 | **+18.4** | +10.1 | +8.3 | +24.1 |
 | 15 | Rajon Rondo | 2011-12 | 19 | **+18.1** | +8.6 | +9.4 | +10.4 |
 
-### Biggest movers against current REIGN (40+ games)
+### Biggest movers against the previous REIGN (40+ games)
 
-| | Player | Season | Current | REIGN 3 |
+| | Player | Season | Previous | REIGN 3 |
 |---|---|---|---|---|
 | up | Robert Williams III | 2020-21 | +3.1 | +15.3 |
 | up | Bob Davies | 1948-49 | +7.8 | +19.6 |

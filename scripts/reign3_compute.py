@@ -50,7 +50,7 @@ MODEL
 
 Run:
   python3 scripts/reign3_compute.py                 # summary to stdout
-  python3 scripts/reign3_compute.py --write         # + reign3_preview.json
+  python3 scripts/reign3_compute.py --apply         # write scores into the season files
   python3 scripts/reign3_compute.py --report docs/REIGN_3_REPORT.md
 """
 import argparse
@@ -790,6 +790,18 @@ def persistence(rows, weights, min_mp=1500):
     return {'stay': pearson(stay), 'n_stay': len(stay), 'move': pearson(move), 'n_move': len(move)}
 
 
+def v1(r):
+    """The score REIGN 3 replaced (archived as reign_v1 at cutover). Rows added
+    since have none; comparisons fall back to the REIGN 3 value for them."""
+    v = r.get('reign_v1') if 'reign_v1' in r else r.get('reign')
+    return v if isinstance(v, (int, float)) else r['r3'][2]
+
+
+def v1s(r):
+    v = r.get('reign_v1') if 'reign_v1' in r else r.get('reign')
+    return fmt(v) if isinstance(v, (int, float)) else '—'
+
+
 def top(rows, stype='RS', n=20, min_gp=None, field='r3'):
     g = [r for r in rows if r['type'] == stype and qualified(r)
          and (min_gp is None or (num(r.get('gp')) or 0) >= min_gp)]
@@ -804,7 +816,7 @@ def validate(rows, info):
     out = {}
     Q = [r for r in rows if r['type'] == 'RS' and qualified(r)]
     idx = {(r['name'], r['year']): r for r in Q}
-    get = {'v3': lambda r: r['r3'][2], 'v1': lambda r: r['reign']}
+    get = {'v3': lambda r: r['r3'][2], 'v1': v1}
 
     # G1 era-boundary jumps: same player, consecutive qualified seasons
     def jump(y, g):
@@ -919,7 +931,7 @@ def validate(rows, info):
                   'rho_alt': rho(alt_w), 'rho_base': rho(w0)}
 
     out['persist'] = persistence(rows, w0)
-    out['spearman_v1'] = spearman(base_all, [r['reign'] for r in Q])
+    out['spearman_v1'] = spearman(base_all, [v1(r) for r in Q])
     return out
 
 
@@ -932,7 +944,8 @@ def report(rows, info, val):
     w = info['weights']
     L += ['# REIGN 3: computation report', '',
           'Built from raw statistics only, by `scripts/reign3_compute.py`. Nothing here is fitted to '
-          'earlier REIGN scores, and no ranking was used as a constraint. The live site is unchanged.', '',
+          'earlier REIGN scores, and no ranking was used as a constraint. **REIGN 3 is the score the site shows**; the '
+          'score it replaced is kept in the season files as `reign_v1`.', '',
           'This version follows the audit recorded in [`REIGN_3_AUDIT_LOG.md`](REIGN_3_AUDIT_LOG.md): assists before '
           '1996-97 are now shrunk for scorekeeper reliability, and seasons split by a mid-season trade are scored as '
           'one season. Four further changes were tested against a pre-declared scorecard and rejected.', '',
@@ -963,12 +976,12 @@ def report(rows, info, val):
     L += ['## Checks', '', '### 1. No cliffs at era boundaries', '',
           'Average change in score for the same players between consecutive seasons. '
           '"Normal" is the largest change in the eight surrounding years.', '',
-          '| Seasons | REIGN 3 | normal | current REIGN | normal |', '|---|---|---|---|---|']
+          '| Seasons | REIGN 3 | normal | previous REIGN | normal |', '|---|---|---|---|---|']
     for b, d in val['jumps'].items():
         L.append(f"| {season(b)} to {season(b + 1)} | {d['v3'][0]:+.2f} | ±{d['v3'][1]:.2f} | "
                  f"{d['v1'][0]:+.2f} | ±{d['v1'][1]:.2f} |")
     L += ['', '### 2. The scale holds across decades (qualified regular seasons)', '',
-          '| Decade | REIGN 3 mean | 99th pct | best | seasons at +20 | current mean | 99th pct | best | at +20 |',
+          '| Decade | REIGN 3 mean | 99th pct | best | seasons at +20 | previous mean | 99th pct | best | at +20 |',
           '|---|---|---|---|---|---|---|---|---|']
     for d, v in val['decades'].items():
         a, b = v['v3'], v['v1']
@@ -978,7 +991,7 @@ def report(rows, info, val):
           '"rank correlation" is among players who received votes.', '',
           '| Metric | Seasons | MVP ranked first | MVP in top 3 | Median rank of MVP | Rank correlation with votes |',
           '|---|---|---|---|---|---|']
-    names = {'v3': 'REIGN 3', 'v1': 'Current REIGN', 'bpm': 'BPM (1973-74 on)', 'ws': 'Win Shares'}
+    names = {'v3': 'REIGN 3', 'v1': 'Previous REIGN', 'bpm': 'BPM (1973-74 on)', 'ws': 'Win Shares'}
     for k in ('v3', 'v1', 'bpm', 'ws'):
         m = val['mvp'][k]
         L.append(f"| {names[k]} | {m['n']} | {m['first']:.0%} | {m['top3']:.0%} | {m['median_rank']} | {m['rho']:.2f} |")
@@ -1015,13 +1028,13 @@ def report(rows, info, val):
           'Net on-off does not say which end a difference came from.',
           '- **No discount for league depth**, by decision: a score is dominance over the league of its day.',
           '- **Playoff runs are small samples.** Boards here require eight games.', '']
-    L += ['## Results', '', f"Rank correlation with current REIGN over all qualified regular seasons: "
+    L += ['## Results', '', f"Rank correlation with the previous REIGN over all qualified regular seasons: "
           f"**{val['spearman_v1']:.2f}**.", '',
           '### Top 25 regular seasons', '',
-          '| # | Player | Season | REIGN 3 | Off | Def | Current |', '|---|---|---|---|---|---|---|']
+          '| # | Player | Season | REIGN 3 | Off | Def | Previous |', '|---|---|---|---|---|---|---|']
     for i, r in enumerate(top(rows, n=25), 1):
         L.append(f"| {i} | {r['name']} | {season(r['year'])} | **{fmt(r['r3'][2])}** | {fmt(r['r3'][0])} | "
-                 f"{fmt(r['r3'][1])} | {fmt(r['reign'])} |")
+                 f"{fmt(r['r3'][1])} | {v1s(r)} |")
     L += ['', '### Best season per player, top 10 by era', '']
     for era, (a, b) in (('Pioneer', (1946, 1962)), ('Legacy', (1963, 1995)),
                         ('Classic', (1996, 2012)), ('Modern', (2013, 2026))):
@@ -1030,49 +1043,105 @@ def report(rows, info, val):
             if r['name'] not in seen:
                 seen.add(r['name'])
                 lst.append(r)
-        L += [f'**{era}** ({a}–{b})', '', '| # | Player | Season | REIGN 3 | Off | Def | Current |',
+        L += [f'**{era}** ({a}–{b})', '', '| # | Player | Season | REIGN 3 | Off | Def | Previous |',
               '|---|---|---|---|---|---|---|']
         for i, r in enumerate(lst[:10], 1):
             L.append(f"| {i} | {r['name']} | {season(r['year'])} | **{fmt(r['r3'][2])}** | {fmt(r['r3'][0])} | "
-                     f"{fmt(r['r3'][1])} | {fmt(r['reign'])} |")
+                     f"{fmt(r['r3'][1])} | {v1s(r)} |")
         L.append('')
     L += ['### Top 15 playoff runs (8 or more games)', '',
           'Playoff scores are measured against the playoff field, a stronger group than the regular season.', '',
-          '| # | Player | Playoffs | Games | REIGN 3 | Off | Def | Current |', '|---|---|---|---|---|---|---|---|']
+          '| # | Player | Playoffs | Games | REIGN 3 | Off | Def | Previous |', '|---|---|---|---|---|---|---|---|']
     for i, r in enumerate(top(rows, 'PO', 15, min_gp=8), 1):
         L.append(f"| {i} | {r['name']} | {season(r['year'])} | {int(r['gp'])} | **{fmt(r['r3'][2])}** | "
-                 f"{fmt(r['r3'][0])} | {fmt(r['r3'][1])} | {fmt(r['reign'])} |")
+                 f"{fmt(r['r3'][0])} | {fmt(r['r3'][1])} | {v1s(r)} |")
     Q = [r for r in rows if r['type'] == 'RS' and qualified(r) and (num(r.get('gp')) or 0) >= 40]
-    mv = sorted(Q, key=lambda r: r['r3'][2] - r['reign'])
-    L += ['', '### Biggest movers against current REIGN (40+ games)', '',
-          '| | Player | Season | Current | REIGN 3 |', '|---|---|---|---|---|']
+    mv = sorted(Q, key=lambda r: r['r3'][2] - v1(r))
+    L += ['', '### Biggest movers against the previous REIGN (40+ games)', '',
+          '| | Player | Season | Previous | REIGN 3 |', '|---|---|---|---|---|']
     for r in mv[-10:][::-1]:
-        L.append(f"| up | {r['name']} | {season(r['year'])} | {fmt(r['reign'])} | {fmt(r['r3'][2])} |")
+        L.append(f"| up | {r['name']} | {season(r['year'])} | {v1s(r)} | {fmt(r['r3'][2])} |")
     for r in mv[:10]:
-        L.append(f"| down | {r['name']} | {season(r['year'])} | {fmt(r['reign'])} | {fmt(r['r3'][2])} |")
+        L.append(f"| down | {r['name']} | {season(r['year'])} | {v1s(r)} | {fmt(r['r3'][2])} |")
     return '\n'.join(L) + '\n'
+
+
+def apply_scores(rows):
+    """Make REIGN 3 the score in the season files the site reads.
+
+    For every row: reign, reign_off, reign_def become the REIGN 3 values; the
+    score they replace is kept once as reign_v1, reign_v1_off, reign_v1_def.
+    Seasons stored only as per-team rows (a mid-season trade, 1988-89 to
+    2012-13) gain the combined row the site's loaders expect, so each
+    player-season is listed once. Safe to re-run."""
+    scored = {(r['name'], r['year'], r['type']): r for r in rows}
+    changed = added = 0
+    for era in ('pioneer', 'legacy', 'classic', 'modern'):
+        path = os.path.join(DATA, f'seasons_{era}.json')
+        raw = json.load(open(path, encoding='utf-8'))
+        has_combined = {(x['name'], x['year'], x['type']) for x in raw if is_combined(x.get('team'))}
+        last = {}
+        for i, x in enumerate(raw):
+            key = (x['name'], x['year'], x['type'])
+            last[key] = i
+            s = scored.get(key)
+            if not s:
+                continue
+            if 'reign_v1' not in x:
+                x['reign_v1'], x['reign_v1_off'], x['reign_v1_def'] = x.get('reign'), x.get('reign_off'), x.get('reign_def')
+            x['reign_off'], x['reign_def'], x['reign'] = s['r3']
+            changed += 1
+        inserts = []
+        for key, i in last.items():
+            s = scored.get(key)
+            if not s or not s.get('_stints') or key in has_combined:
+                continue
+            row = {k: v for k, v in s.items() if not k.startswith('_') and k != 'r3'}
+            for old, new in (('reign', 'reign_v1'), ('reign_off', 'reign_v1_off'), ('reign_def', 'reign_v1_def')):
+                row[new] = s[new] if new in s else s.get(old)
+            row['reign_off'], row['reign_def'], row['reign'] = s['r3']
+            inserts.append((i, row))
+        for i, row in sorted(inserts, key=lambda t: -t[0]):
+            raw.insert(i + 1, row)
+            added += 1
+        for x in raw:   # tidy the merged rows' weighted means
+            for k, v in x.items():
+                if isinstance(v, float):
+                    x[k] = int(v) if k in ('gp', 'year') and v == int(v) else round(v, 4)
+        json.dump(raw, open(path, 'w', encoding='utf-8'), indent=0)
+    print(f'applied REIGN 3 to {changed} rows; added {added} combined rows for trade-split seasons')
+
+
+def write_model(rows, info):
+    """public/data/reign3_model.json: the fitted weights and declared constants,
+    so the Method page always shows the numbers behind the current scores."""
+    model = {
+        'weights': {k: round(v, 3) for k, v in info['weights'].items()},
+        'fit_seasons': info['n_cal'], 'fit_from': CAL_YEARS[0], 'fit_to': CAL_YEARS[1],
+        'off_spread': OFF_SPREAD, 'team_def_share': TEAM_DEF_SHARE, 'team_def_share_early': TEAM_DEF_SHARE_EARLY,
+        'onoff_half_weight_minutes': ONOFF_K, 'reliability': {k: v for k, v in RELIABILITY.items() if k in ('stl', 'blk', 'reb', 'ast')},
+        'player_seasons': len(rows), 'players': len({r['name'] for r in rows}),
+        'first_year': min(r['year'] for r in rows), 'last_year': max(r['year'] for r in rows),
+    }
+    json.dump(model, open(os.path.join(DATA, 'reign3_model.json'), 'w', encoding='utf-8'), indent=1)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--write', action='store_true', help='write public/data/reign3_preview.json')
+    ap.add_argument('--apply', action='store_true', help='write REIGN 3 into the season files the site reads')
     ap.add_argument('--report', help='write the markdown report to this path')
     args = ap.parse_args()
     rows, info = run(verbose=True)
     print('weights:', {k: round(v, 3) for k, v in info['weights'].items()})
     for i, r in enumerate(top(rows, n=15), 1):
-        print(f"{i:2d} {r['name']:26s} {season(r['year'])} {r['r3'][2]:+6.1f} ({r['r3'][0]:+.1f}/{r['r3'][1]:+.1f})  v1 {r['reign']:+.1f}")
+        print(f"{i:2d} {r['name']:26s} {season(r['year'])} {r['r3'][2]:+6.1f} ({r['r3'][0]:+.1f}/{r['r3'][1]:+.1f})  previous {v1s(r)}")
     if args.report:
         val = validate(rows, info)
         open(args.report, 'w', encoding='utf-8').write(report(rows, info, val))
         print('wrote', args.report)
-    if args.write:
-        out = [[r['name'], r['year'], r['type'], r['r3'][0], r['r3'][1]] for r in rows]
-        path = os.path.join(DATA, 'reign3_preview.json')
-        json.dump({'_note': 'REIGN 3 preview: [name, start year, type, off, def]; reign = off + def. '
-                            'Not read by the site.', 'rows': out},
-                  open(path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
-        print('wrote', os.path.relpath(path), len(out), 'rows')
+    if args.apply:
+        apply_scores(rows)
+        write_model(rows, info)
 
 
 if __name__ == '__main__':

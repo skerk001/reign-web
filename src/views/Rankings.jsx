@@ -30,7 +30,6 @@ function urlState() {
     win: ['1yr', '3yr', '5yr', 'career'].includes(q.get('win')) ? q.get('win') : '1yr',
     era: ERA_OPTIONS.includes(q.get('era')) ? q.get('era') : 'All',
     data: q.get('data') === 'clutch' ? 'clutch' : 'standard',
-    model: q.get('model') === '3' ? 'v3' : 'v1',
     cwin: q.get('cwin') === 'career' ? 'career' : 'season',
   };
 }
@@ -51,10 +50,6 @@ export default function Rankings({ onPlayerClick }) {
   const [minGames, setMinGames] = useState(true);
   const [clutchWindow, setClutchWindow] = useState(init.cwin); // season | career
   const [clutchSort, setClutchSort] = useState('totals'); // totals | averages
-  // Which formula scores the table: the live one, or the REIGN 3 preview
-  // (single seasons only; see docs/REIGN_3_REPORT.md).
-  const [model, setModel] = useState(init.model);
-  const v3 = model === 'v3' && dataView === 'standard';
 
   // Keep the URL shareable as filters change (this component shadows the
   // global `window`, hence bare location/history).
@@ -64,11 +59,10 @@ export default function Rankings({ onPlayerClick }) {
     if (window !== '1yr' && dataView === 'standard') p.set('win', window);
     if (era !== 'All') p.set('era', era);
     if (dataView !== 'standard') p.set('data', dataView);
-    if (model === 'v3' && dataView === 'standard') p.set('model', '3');
     if (dataView === 'clutch' && clutchWindow !== 'season') p.set('cwin', clutchWindow);
     const qs = p.toString();
     history.replaceState(null, '', qs ? `?v=rankings&${qs}` : location.pathname);
-  }, [seasonType, window, era, dataView, clutchWindow, model]);
+  }, [seasonType, window, era, dataView, clutchWindow]);
 
   // Load data based on toggles
   const careerClutchPath = '/data/career_clutch.json';
@@ -86,14 +80,7 @@ export default function Rankings({ onPlayerClick }) {
   const needFullSeasons = dataView === 'clutch' && clutchWindow === 'season';
   const needCareerClutch = dataView === 'clutch' && clutchWindow === 'career';
   const { data: rankingsIndex, loading: loadIndex, error: errIndex, retry: retryIndex } = useJSON('/data/rankings.json');
-  // Preview scores load only when the toggle asks for them (~1 MB).
-  const { data: preview, loading: loadPreview, error: errPreview, retry: retryPreview } = useJSON(v3 ? '/data/reign3_preview.json' : null);
-  const previewMap = useMemo(() => {
-    if (!preview) return null;
-    const m = new Map();
-    for (const [name, year, type, off, def] of preview.rows) m.set(`${name}|${year}|${type}`, [off, def]);
-    return m;
-  }, [preview]);
+
   const { data: fullSeasons, loading: loadFull, error: errFull, retry: retryFull } = useAllSeasons(needFullSeasons);
   const { data: stretches, loading: loadStretches, error: errStretch, retry: retryStretch } = useJSON(stretchPath);
   // Fetched lazily: career_clutch.json is ~600KB and only the Clutch/Career
@@ -162,20 +149,14 @@ export default function Rankings({ onPlayerClick }) {
         const q = normalize(search);
         list = list.filter(r => normalize(r.name).includes(q));
       }
-      if (v3 && !previewMap) return [];
       // Map to uniform row shape
-      return list.map(r => {
-        const p3 = v3 ? previewMap.get(`${r.name}|${r.year}|${r.type}`) : null;
-        const score = p3
-          ? { reign: +(p3[0] + p3[1]).toFixed(2), off: p3[0], def: p3[1], cur: r.reign, delta: +(p3[0] + p3[1] - r.reign).toFixed(2) }
-          : { reign: r.reign, off: r.reign_off, def: r.reign_def };
-        return {
+      return list.map(r => ({
         name: r.name, team: r.team, year: r.year, era: r.era,
         yr_label: `${r.year}-${String(r.year + 1).slice(-2)}`,
-        ...score,
+        reign: r.reign, off: r.reign_off, def: r.reign_def,
         pts: r.pts, reb: r.reb, ast: r.ast, stl: r.stl, blk: r.blk,
         fgp: r.fgp, fg3p: r.fg3p, tsp: r.tsp,
-      }; });
+      }));
     } else if (window === 'career') {
       // Career averages — one row per player
       if (!stretches) return [];
@@ -211,7 +192,7 @@ export default function Rankings({ onPlayerClick }) {
         fgp: r.avg_fgp, fg3p: r.avg_fg3p, tsp: r.avg_tsp,
       }));
     }
-  }, [rankingsIndex, fullSeasons, stretches, careerClutch, seasonType, window, era, search, dataView, clutchWindow, qualified, minGames, v3, previewMap]);
+  }, [rankingsIndex, fullSeasons, stretches, careerClutch, seasonType, window, era, search, dataView, clutchWindow, qualified, minGames]);
 
   const handleSort = (col) => {
     if (sortCol === col) { setSortDir(d => d === 'desc' ? 'asc' : 'desc'); }
@@ -229,15 +210,14 @@ export default function Rankings({ onPlayerClick }) {
   }, [rows, effectiveSortCol, sortDir]);
 
   const loading = (dataView === 'standard' && window === '1yr' && loadIndex)
-    || (v3 && loadPreview)
     || (needFullSeasons && loadFull)
     || (stretchPath && loadStretches)
     || (needCareerClutch && loadCareerClutch);
 
-  const loadError = errIndex || (v3 && errPreview) || (needFullSeasons && errFull) || (stretchPath && errStretch) || (needCareerClutch && errClutch);
+  const loadError = errIndex || (needFullSeasons && errFull) || (stretchPath && errStretch) || (needCareerClutch && errClutch);
   if (loadError) {
     return <LoadError message="Couldn't load the leaderboard."
-      onRetry={() => { retryIndex(); retryPreview(); retryFull(); retryStretch(); retryClutch(); }} />;
+      onRetry={() => { retryIndex(); retryFull(); retryStretch(); retryClutch(); }} />;
   }
   if (!rankingsIndex) return <Loading message="Loading the leaderboard" />;
 
@@ -302,12 +282,6 @@ export default function Rankings({ onPlayerClick }) {
             <button aria-pressed={seasonType === 'PO'} onClick={() => { setSeasonType('PO'); setCount(100); }}>Playoffs</button>
           </div>
           {!clutch && (
-            <div className="seg" role="group" aria-label="Formula">
-              <button aria-pressed={!v3} onClick={() => { setModel('v1'); setSortCol('reign'); setSortDir('desc'); setCount(100); }}>Current</button>
-              <button aria-pressed={v3} onClick={() => { setModel('v3'); setWindow('1yr'); setSortCol('reign'); setSortDir('desc'); setCount(100); }}>REIGN 3 preview</button>
-            </div>
-          )}
-          {!clutch && !v3 && (
             <div className="seg" role="group" aria-label="Span">
               {[['1yr', 'Season'], ['3yr', '3 years'], ['5yr', '5 years'], ['career', 'Career']].map(([k, l]) => (
                 <button key={k} aria-pressed={window === k}
@@ -352,12 +326,6 @@ export default function Rankings({ onPlayerClick }) {
         {clutch
           ? <p className="note rk-legend">Clutch is the last five minutes of games within five points.</p>
           : <div className="rk-legend">
-              {v3 && (
-                <p className="note rk-preview">
-                  Preview of the rebuilt formula: raw stats only, weights fitted to on-off impact, single seasons so far.
-                  “Current” is the live score for the same season and “Change” is the difference.
-                </p>
-              )}
               <HeatLegend />
             </div>}
 
@@ -368,7 +336,7 @@ export default function Rankings({ onPlayerClick }) {
             <button className="btn ghost" onClick={() => { setSearch(''); setEra('All'); }}>Clear search and era</button>
           </div>
         ) : (
-        <div className={`tbl-scroll rk-scroll${v3 ? ' rk-v3' : ''}`}>
+        <div className="tbl-scroll rk-scroll">
           {clutch ? (
             <table className="tbl rk-tbl">
               <thead>
@@ -415,19 +383,17 @@ export default function Rankings({ onPlayerClick }) {
                   <th className="rk-name">Player</th>
                   <th className="rk-wide">{spanHead}</th>
                   <th className="rk-wide">Era</th>
-                  {th('reign', v3 ? 'REIGN 3' : 'REIGN')}
+                  {th('reign', 'REIGN')}
                   {th('off', 'Off')}
                   {th('def', 'Def')}
-                  {v3 && th('cur', 'Current', 'rk-gap')}
-                  {v3 && th('delta', 'Change')}
                   {th('pts', 'Pts', 'rk-gap')}
                   {th('reb', 'Reb')}
                   {th('ast', 'Ast')}
                   {th('stl', 'Stl')}
                   {th('blk', 'Blk')}
-                  {!v3 && th('fgp', 'FG%', 'rk-gap')}
-                  {!v3 && th('fg3p', '3P%')}
-                  {th('tsp', 'TS%', v3 ? 'rk-gap' : '')}
+                  {th('fgp', 'FG%', 'rk-gap')}
+                  {th('fg3p', '3P%')}
+                  {th('tsp', 'TS%')}
                 </tr>
               </thead>
               <tbody>
@@ -445,16 +411,14 @@ export default function Rankings({ onPlayerClick }) {
                       <HeatTd v={r.reign} bgFn={reignBg} cls="rk-main">{formatReign(r.reign)}</HeatTd>
                       <HeatTd v={r.off} bgFn={offBg}>{formatReign(r.off)}</HeatTd>
                       <HeatTd v={r.def} bgFn={defBg}>{formatReign(r.def)}</HeatTd>
-                      {v3 && <td className="r rk-gap rk-quiet">{formatReign(r.cur)}</td>}
-                      {v3 && <td className={`r rk-delta${r.delta >= 2 ? ' up' : r.delta <= -2 ? ' down' : ''}`}>{formatReign(r.delta)}</td>}
                       <td className="r rk-gap">{fmtStat(r.pts)}</td>
                       <td className="r">{noReb ? na('Rebounds were not recorded until 1950-51') : fmtStat(r.reb)}</td>
                       <td className="r">{fmtStat(r.ast)}</td>
                       <td className="r">{preTracking ? na('Steals were not recorded until 1973-74') : fmtStat(r.stl)}</td>
                       <td className="r">{preTracking ? na('Blocks were not recorded until 1973-74') : fmtStat(r.blk)}</td>
-                      {!v3 && <td className="r rk-gap rk-quiet">{fmtPct(r.fgp)}</td>}
-                      {!v3 && <td className="r rk-quiet">{no3 ? na('There was no 3-point line until 1979-80') : fmtPct(r.fg3p)}</td>}
-                      <td className={`r rk-quiet${v3 ? ' rk-gap' : ''}`}>{fmtPct(r.tsp)}</td>
+                      <td className="r rk-gap rk-quiet">{fmtPct(r.fgp)}</td>
+                      <td className="r rk-quiet">{no3 ? na('There was no 3-point line until 1979-80') : fmtPct(r.fg3p)}</td>
+                      <td className="r rk-quiet">{fmtPct(r.tsp)}</td>
                     </tr>
                   );
                 })}

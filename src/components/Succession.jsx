@@ -54,6 +54,20 @@ export default function Succession({ rows, onPlayerClick }) {
     setSel(Math.max(0, Math.min(seasons.length - 1, i)));
   }, [seasons.length]);
 
+  // Name the long reigns (four seasons or more). Where two would collide,
+  // keep the longer one.
+  const labelled = useMemo(() => {
+    const kept = [];
+    for (const r of runs.filter(x => x.n >= 4)) {
+      const prev = kept[kept.length - 1];
+      const mid = x => (x.start + x.end + 1) / 2;
+      if (prev && mid(r) - mid(prev) < seasons.length * 0.11) {
+        if (r.n > prev.n) kept[kept.length - 1] = r;
+      } else kept.push(r);
+    }
+    return kept;
+  }, [runs, seasons.length]);
+
   if (!seasons.length) return null;
   const n = seasons.length;
   const max = seasons[peakIdx].king.reign;
@@ -87,7 +101,7 @@ export default function Succession({ rows, onPlayerClick }) {
 
         <div className="succ-chart-wrap">
           <div className="succ-labels" aria-hidden="true">
-            {runs.filter(r => r.n >= 4).map(r => {
+            {labelled.map(r => {
               const h = Math.max(...seasons.slice(r.start, r.end + 1).map(x => x.king.reign)) / max;
               return (
                 <span key={r.start} className={`succ-label${s.run === runs.indexOf(r) ? ' on' : ''}`}

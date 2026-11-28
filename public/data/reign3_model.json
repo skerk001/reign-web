@@ -1,0 +1,46 @@
+{
+ "weights": {
+  "scor": 0.458,
+  "eff": 1.418,
+  "ast": 1.363,
+  "tov": -1.224,
+  "oreb": 0.226,
+  "stl": 1.067,
+  "blk": 0.723,
+  "dreb": 0.555,
+  "min": 1.256
+ },
+ "fit_seasons": 9612,
+ "fit_from": 1996,
+ "fit_to": 2024,
+ "off_spread": 0.6,
+ "team_def_share": 0.3,
+ "team_def_share_early": 0.5,
+ "onoff_half_weight_minutes": 20000.0,
+ "reliability": {
+  "stl": {
+   "1973": 0.75,
+   "1990": 0.85,
+   "2001": 1.0
+  },
+  "blk": {
+   "1973": 0.75,
+   "1990": 0.85,
+   "2001": 1.0
+  },
+  "reb": {
+   "1950": 0.7,
+   "1972": 0.8,
+   "1973": 0.9,
+   "1985": 1.0
+  },
+  "ast": {
+   "1984": 0.92,
+   "1996": 1.0
+  }
+ },
+ "player_seasons": 28903,
+ "players": 3676,
+ "first_year": 1946,
+ "last_year": 2025
+}

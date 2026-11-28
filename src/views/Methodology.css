@@ -97,3 +97,14 @@
   .mth-tbl td.mth-inputs, .mth-tbl td.mth-note { grid-column: 1 / -1; min-width: 0; max-width: none; }
   .mth-tbl tbody tr:hover td:not(.heat) { background: none; }
 }
+
+/* Trust levels and limits: plain definition rows */
+.mth-trust { display: grid; gap: 0; margin-top: 4px; border-top: 1px solid var(--line); }
+.mth-trust > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.mth-trust dt { font-weight: 700; }
+.mth-trust dd { color: var(--ink-2); }
+.mth-limits { list-style: none; display: grid; gap: 12px; }
+.mth-limits li { padding-left: 14px; border-left: 3px solid var(--line-2); }
+@media (max-width: 720px) {
+  .mth-trust > div { grid-template-columns: 1fr; gap: 2px; }
+}

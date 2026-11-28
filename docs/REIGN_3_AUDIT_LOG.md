@@ -634,3 +634,14 @@ Baseline, non-lockbox seasons, shipped engine:
 A first look, run on every season without the regression-to-the-mean step, gave +0.23 overall and +0.19 before 1973-74 with an interval that excluded zero. With the step and without the lockbox seasons, the earliest period is positive but not distinguishable from zero on 71 moves. The earlier reading overstated it.
 
 Limits: few players moved between full seasons before free agency, so the early sample will stay small; a move changes more than one player on both teams; and the metric is about as noisy as metric a (interval about 0.13 wide), so only large changes will register.
+
+# Cutover: REIGN 3 becomes the live score (owner decision)
+
+`scripts/reign3_compute.py --apply` now writes REIGN 3 into the season files the site reads.
+
+- `reign`, `reign_off` and `reign_def` in every season row are REIGN 3. The scores they replaced are kept as `reign_v1`, `reign_v1_off` and `reign_v1_def`.
+- The 294 seasons stored only as per-team rows after a mid-season trade gained a combined row, so the site lists each player-season once.
+- Stretches, career averages, the leaderboard index and the charts payload were rebuilt from the new scores.
+- The nightly refresh no longer scores the current season with the old reconstructed formula. It fetches the stats, refreshes the team-rating and on-off inputs where it can, and re-scores every season with REIGN 3.
+- `public/data/reign3_model.json` carries the fitted weights and declared constants behind the current scores; the Method page reads it.
+- The scores written are identical to the last preview (0 of 28,903 differ by more than 0.01), and applying twice changes nothing.
