@@ -1,153 +1,249 @@
-import { reignBg, textColor } from '../utils/heatmap';
+import { reignBg, heatStyle } from '../utils/heatmap';
+import { useJSON } from '../hooks/useData';
 import './Methodology.css';
 
-const ERA_MODELS = [
-  { id: 'Pioneer', color: '#8789C0', years: '1946–62', off: 0.93, def: 0.67, inputs: 'OWS · PTS · AST · TS%',
-    note: 'No steals, blocks, or BPM existed yet. Offense recovers cleanly from scoring and Win Shares; defense has no individual signal, so REIGN_DEF uses a role-relative floor calibrated to the earliest measurable seasons.' },
-  { id: 'Legacy', color: '#D97706', years: '1963–95', off: 0.87, def: 0.83, inputs: 'OWS · DWS · DREB · STL · DBPM',
-    note: 'Steals and blocks arrive (1973-74), giving the first real defensive signal through the golden age of individual greatness.' },
-  { id: 'Classic', color: '#2563EB', years: '1996–2012', off: 0.94, def: 0.86, inputs: 'OWS · OBPM · STL · DREB · DBPM',
-    note: 'The richest box-and-advanced data — both components reconstruct strongly as the three-point era takes hold.' },
-  { id: 'Modern', color: '#10B981', years: '2013–26', off: 0.84, def: 0.51, inputs: 'PTS·TS% · OWS · STL · BLK · DBPM',
-    note: 'Advanced stats fully backfilled from Basketball-Reference for both regular season and playoffs. OFF recovers strongly; modern DEF is the hardest component to reconstruct linearly from box inputs.' },
+// What each fitted weight stands for. The numbers themselves come from
+// /data/reign3_model.json, written by scripts/reign3_compute.py whenever the
+// scores are regenerated, so this page cannot drift from the data.
+const COMPONENTS = [
+  ['eff', 'Offense', 'Shooting efficiency', 'Points added over what a league-average shooter would score on the same shots'],
+  ['ast', 'Offense', 'Assists', 'Per 36 minutes'],
+  ['scor', 'Offense', 'Points', 'Per 36 minutes. Volume counts for less than efficiency'],
+  ['oreb', 'Offense', 'Offensive rebounds', 'Per 36 minutes, from 1973-74'],
+  ['tov', 'Offense', 'Turnovers', 'Per 36 minutes, from 1977-78. Counts against the player'],
+  ['stl', 'Defense', 'Steals', 'Per 36 minutes, from 1973-74'],
+  ['blk', 'Defense', 'Blocks', 'Per 36 minutes, from 1973-74'],
+  ['dreb', 'Defense', 'Defensive rebounds', 'Per 36 minutes. Total rebounds stand in from 1950-51 to 1972-73'],
+  ['min', 'Both', 'Minutes a game', 'How much a coach plays someone says something the box score does not'],
+];
+
+const RELIABILITY = [
+  ['Steals and blocks', '75% in 1973-74, 85% by 1990-91, full from 2001-02'],
+  ['Rebounds', '70% in 1950-51, 80% by 1972-73, 90% in 1973-74, full from 1985-86'],
+  ['Assists', '92% through 1984-85, full from 1996-97'],
 ];
 
 const TIERS = [
-  { v: 26, label: 'All-time great', ex: 'LeBron ’13 · Jordan ’88' },
-  { v: 22, label: 'MVP-caliber season', ex: '' },
-  { v: 16, label: 'All-NBA level', ex: '' },
-  { v: 11, label: 'All-Star level', ex: '' },
-  { v: 6, label: 'Solid starter', ex: '' },
-  { v: 1, label: 'Rotation player', ex: '' },
-  { v: -3, label: 'Below replacement', ex: '' },
+  { v: 26, label: 'All-time great', ex: 'Stephen Curry in 2016, LeBron James in 2009' },
+  { v: 22, label: 'MVP-caliber season' },
+  { v: 16, label: 'All-NBA level' },
+  { v: 11, label: 'All-Star level' },
+  { v: 6, label: 'Solid starter' },
+  { v: 1, label: 'Rotation player' },
+  { v: -3, label: 'Below replacement' },
 ];
 
 export default function Methodology() {
+  const { data: model } = useJSON('/data/reign3_model.json');
+  const w = model?.weights;
+  const facts = model ? [
+    [model.player_seasons.toLocaleString(), 'player-seasons'],
+    [model.players.toLocaleString(), 'players'],
+    [`${model.first_year}–${model.last_year + 1}`, 'seasons covered'],
+    [model.fit_seasons.toLocaleString(), 'seasons behind the weights'],
+  ] : [];
   return (
-    <div className="mth">
-      <div className="mth-wrap">
-        <div className="mth-header">
-          <h1 className="mth-title">Methodology</h1>
-          <p className="mth-desc">What the REIGN metric measures, and how it's computed across 80 years of basketball.</p>
+    <div className="page mth">
+      <div className="band">
+        <div className="band-inner">
+          <h1 className="band-title">Method</h1>
+          <p className="band-lede">
+            What REIGN measures, what goes into it, and what it cannot see. This is the third version of the
+            formula, rebuilt from raw statistics.
+          </p>
         </div>
+      </div>
 
-        {/* What is REIGN */}
-        <section className="mth-section">
-          <h2 className="mth-h2">What is REIGN?</h2>
-          <p className="mth-lead">
-            <b>REIGN</b> is a single composite number that captures a player's total on-court impact in a season — how much
-            better they made their team, expressed on one scale that's comparable across every era of NBA history.
-          </p>
-          <div className="mth-eq">
-            <span className="mth-eq-term mth-reign">REIGN</span>
-            <span className="mth-eq-op">=</span>
-            <span className="mth-eq-term mth-off">OFF</span>
-            <span className="mth-eq-op">+</span>
-            <span className="mth-eq-term mth-def">DEF</span>
+      <div className="wrap">
+        <section className="mth-formula" aria-label="REIGN equals offense plus defense">
+          <div className="mth-term mth-term-reign">
+            <span className="mth-word">REIGN</span>
+            <span className="mth-counts">A player's impact on the court in one season, measured against the league he played in.</span>
           </div>
-          <div className="mth-split">
-            <div className="mth-split-card mth-card-off">
-              <span className="mth-split-label">OFF — Offensive Impact</span>
-              <p>Scoring, efficiency, playmaking, and floor-spacing — everything a player adds on the offensive end.</p>
-            </div>
-            <div className="mth-split-card mth-card-def">
-              <span className="mth-split-label">DEF — Defensive Impact</span>
-              <p>Rim protection, steals, defensive rebounding, and overall stopping power on the other end.</p>
-            </div>
+          <span className="mth-op" aria-hidden="true">=</span>
+          <div className="mth-term mth-term-off">
+            <span className="mth-word">Offense</span>
+            <span className="mth-counts">Shooting efficiency, playmaking, scoring, offensive rebounds, and turnovers against.</span>
+          </div>
+          <span className="mth-op" aria-hidden="true">+</span>
+          <div className="mth-term mth-term-def">
+            <span className="mth-word">Defense</span>
+            <span className="mth-counts">Steals, blocks, defensive rebounds, and a share of how well the team defended.</span>
           </div>
         </section>
 
-        {/* Core idea */}
-        <section className="mth-section">
-          <h2 className="mth-h2">The core idea: era-normalized z-scores</h2>
-          <p className="mth-body">
-            Basketball in 1960 barely resembles basketball in 2024 — pace, three-pointers, and even which stats were
-            recorded all changed. So REIGN doesn't compare raw numbers across time. Instead, every statistic is
-            <b> standardized against the player's own era</b> — a z-score relative to the league that player actually
-            competed in, not to a fixed all-time yardstick.
-          </p>
-          <div className="mth-callout">
-            A <b className="mth-reign">+20 REIGN</b> means the same level of relative dominance whether it was earned in
-            <b> 1988</b> or <b>2024</b>. The number is anchored to the league around the player, not to a fixed yardstick.
+        <section className="mth-sec">
+          <h2 className="h2">One scale for every era</h2>
+          <div className="mth-body">
+            <p>
+              Basketball in 1960 barely resembles basketball in 2024. The pace changed, the three-pointer arrived,
+              and even which stats were written down changed. So REIGN never compares raw numbers across time.
+            </p>
+            <p>
+              Each stat is taken per 36 minutes and measured against the players of <strong>that season and the
+              two either side of it</strong>: how far above or below the league a player stood. A season is judged
+              against the league it was played in, with no discount for older, smaller leagues.
+            </p>
+            <p className="mth-pull">
+              A +20 REIGN means the same level of dominance over the league whether it was earned in 1988 or 2024.
+            </p>
           </div>
         </section>
 
-        {/* Era models */}
-        <section className="mth-section">
-          <h2 className="mth-h2">Four era-specific models</h2>
-          <p className="mth-body">
-            Because the available statistics differ fundamentally across NBA history, REIGN uses a <b>separate regression
-            model for each era</b> — each trained on the richest data available for its years.
-          </p>
-          <div className="mth-eras">
-            {ERA_MODELS.map(e => (
-              <div key={e.id} className="mth-era-card" style={{ '--ec': e.color }}>
-                <div className="mth-era-top">
-                  <span className="mth-era-name">{e.id}</span>
-                  <span className="mth-era-years">{e.years}</span>
+        <section className="mth-sec">
+          <h2 className="h2">What goes in</h2>
+          <div className="mth-body mth-body-wide">
+            <p className="mth-measure">
+              Only raw statistics. No other all-in-one rating is used. The weights below were not chosen: they
+              come from <strong>what happens to a team when a player sits</strong>, measured across
+              {model ? ` ${model.fit_seasons.toLocaleString()} ` : ' thousands of '}
+              player-seasons since 1996-97, when that data begins. The same weights are applied to every era,
+              using whichever stats were recorded that year. A stat that did not exist is never estimated.
+            </p>
+            <div className="tbl-scroll">
+              <table className="tbl mth-tbl">
+                <thead>
+                  <tr>
+                    <th>Stat</th>
+                    <th>Counts toward</th>
+                    <th className="r">Weight</th>
+                    <th>How it is taken</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPONENTS.map(([key, side, name, how]) => (
+                    <tr key={key}>
+                      <td className="mth-era"><strong>{name}</strong></td>
+                      <td data-label="Counts toward">{side}</td>
+                      <td className={`r mth-r2${side === 'Offense' ? ' mth-r2-off' : side === 'Defense' ? ' mth-r2-def' : ''}`} data-label="Weight">
+                        {w ? `${w[key] >= 0 ? '+' : '−'}${Math.abs(w[key]).toFixed(2)}` : '…'}
+                      </td>
+                      <td className="mth-note">{how}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="note mth-measure">
+              A weight is the points per 100 possessions a team gains when a player is one standard deviation
+              above the league in that stat. Efficiency and assists carry the most; scoring volume by itself
+              carries little.
+            </p>
+          </div>
+        </section>
+
+        <section className="mth-sec">
+          <h2 className="h2">Defense, and what the box score misses</h2>
+          <div className="mth-body">
+            <p>
+              Steals, blocks and rebounds see only part of defense, so every player also receives a share of his
+              team's defensive rating, scaled by his minutes. It supplies about 30% of the spread in defensive
+              scores from 1973-74 and about half before then, when no individual defensive stat except rebounds
+              was kept.
+            </p>
+            <p>
+              Before 1973-74 rebounds are compared with players at the same position, so a centre is credited for
+              out-rebounding other centres. That rule is at full strength through 1967-68 and fades out by
+              1973-74.
+            </p>
+            <p>
+              From 1996-97 a player's own on-off record nudges his score, by about a tenth of its face value
+              for a full season. Most of a single season's on-off turns out to be team context: it carries over
+              far better for players who stay put than for players who change teams.
+            </p>
+          </div>
+        </section>
+
+        <section className="mth-sec">
+          <h2 className="h2">Older record-keeping</h2>
+          <div className="mth-body">
+            <p>
+              Hand-kept stats from earlier decades were recorded less consistently, so they are pulled toward
+              the league average. Extreme totals shrink most; average seasons barely move. These trust levels
+              are judgments, not measurements.
+            </p>
+            <dl className="mth-trust">
+              {RELIABILITY.map(([stat, how]) => (
+                <div key={stat}><dt>{stat}</dt><dd>{how}</dd></div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className="mth-sec">
+          <h2 className="h2">How to read the number</h2>
+          <div className="mth-body">
+            <p>
+              REIGN runs from below zero, which is worse than a replacement-level player, up to the high 20s for
+              the greatest seasons ever played. As a rough guide:
+            </p>
+            <ol className="mth-scale">
+              {TIERS.map(t => (
+                <li key={t.label}>
+                  <span className="mth-chip num" style={heatStyle(reignBg(t.v))}>{t.v >= 0 ? '+' : '−'}{Math.abs(t.v)}</span>
+                  <span className="mth-tier">
+                    <strong>{t.label}</strong>
+                    {t.ex && <span className="mth-ex">{t.ex}</span>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="note">These are the same shades used in the REIGN column of the leaderboard.</p>
+          </div>
+        </section>
+
+        <section className="mth-sec">
+          <h2 className="h2">What it cannot see</h2>
+          <div className="mth-body">
+            <ul className="mth-limits">
+              <li><strong>Teammates.</strong> A player on a strong defensive team gets some credit his teammates earned. The effect is measured; no correction tested so far could be shown to improve the scores.</li>
+              <li><strong>Scoring volume.</strong> The weights value efficiency and passing well above points, so high-volume scorers rank lower here than in most all-time lists.</li>
+              <li><strong>Defense before 1973-74.</strong> It rests on rebounds, minutes and team results. It separates players less surely than later seasons.</li>
+              <li><strong>Anything before 1996-97</strong> cannot be checked against on-off data, which starts then. Scores for 1973-74 on do track how teams changed when players moved; earlier than that the sample is too small to say.</li>
+              <li><strong>Who shared the floor.</strong> The data knows rosters and minutes, not lineups.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="mth-sec">
+          <h2 className="h2">Playoffs and clutch</h2>
+          <div className="mth-body">
+            <h3 className="h3">Playoffs</h3>
+            <p>
+              Playoff scores use the same formula, measured against playoff players only. That is a stronger
+              group than the regular season, so the same number is harder to reach. The leaderboard hides runs
+              shorter than eight games unless you ask for them.
+            </p>
+            <h3 className="h3">Clutch</h3>
+            <p>
+              Clutch numbers cover the final five minutes of games within five points: scoring, plus-minus and
+              win rate. They are kept separate from REIGN.
+            </p>
+          </div>
+        </section>
+
+        <section className="mth-sec">
+          <h2 className="h2">Behind this version</h2>
+          <div className="mth-body">
+            <p>
+              REIGN 3 was built from scratch, then audited in rounds against measures fixed in advance, each
+              round checked by an independent reviewer. Most proposed changes were rejected. The full report and
+              audit log are in the project repository.
+            </p>
+            <p>
+              The original write-up, <cite>REIGN: A Composite Metric for Quantifying NBA Player Impact Across
+              Eras</cite> by Samir Kerkar of Courtside Analytics, describes the earlier formula, which this
+              version replaces.
+            </p>
+            <p><a className="btn ghost" href="/REIGN_Methodology_Paper.pdf" target="_blank" rel="noopener noreferrer">Read the paper on the earlier formula</a></p>
+            <dl className="mth-facts">
+              {facts.map(([n, l]) => (
+                <div key={l}>
+                  <dt>{l}</dt>
+                  <dd className="num">{n}</dd>
                 </div>
-                <div className="mth-era-model">
-                  OFF R² {e.off.toFixed(2)} <span className="mth-era-dot">·</span> DEF R² {e.def.toFixed(2)}
-                </div>
-                <div className="mth-era-inputs">{e.inputs}</div>
-                <p className="mth-era-note">{e.note}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Scale */}
-        <section className="mth-section">
-          <h2 className="mth-h2">How to read the number</h2>
-          <p className="mth-body">REIGN typically ranges from below 0 (below a replacement-level player) up to the high 20s for the greatest seasons ever. As a rough guide:</p>
-          <div className="mth-scale">
-            {TIERS.map(t => {
-              const bg = reignBg(t.v);
-              return (
-                <div className="mth-tier" key={t.label}>
-                  <span className="mth-tier-chip" style={{ background: bg, color: textColor(bg) }}>{t.v >= 0 ? '+' : ''}{t.v}</span>
-                  <span className="mth-tier-label">{t.label}</span>
-                  {t.ex && <span className="mth-tier-ex">{t.ex}</span>}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Playoffs + clutch */}
-        <section className="mth-section">
-          <h2 className="mth-h2">Playoffs & clutch</h2>
-          <div className="mth-twocol">
-            <div className="mth-mini">
-              <h3 className="mth-h3">Opponent-adjusted playoffs</h3>
-              <p>Playoff REIGN can be scaled by the quality of the opposing team — rewarding production against elite
-              competition and discounting it against weaker opponents.</p>
-            </div>
-            <div className="mth-mini">
-              <h3 className="mth-h3">Clutch</h3>
-              <p>Clutch metrics isolate the final five minutes of games within five points — scoring, plus-minus, and win
-              rate when it matters most, separate from the season-long REIGN.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Footer / paper */}
-        <section className="mth-section mth-paper">
-          <div className="mth-paper-inner">
-            <div>
-              <h2 className="mth-h2" style={{ marginBottom: 6 }}>The full paper</h2>
-              <p className="mth-body" style={{ marginBottom: 0 }}>
-                Read the formal write-up: <i>REIGN: A Composite Metric for Quantifying NBA Player Impact Across Eras</i>
-                — Samir Kerkar, Courtside Analytics.
-              </p>
-            </div>
-            <a className="mth-paper-btn" href="/REIGN_Methodology_Paper.pdf" target="_blank" rel="noopener noreferrer">Read the paper →</a>
-          </div>
-          <div className="mth-stats">
-            <span><b>29,200</b> player-seasons</span>
-            <span><b>3,609</b> players</span>
-            <span><b>1946–2026</b></span>
-            <span><b>4</b> era models</span>
+              ))}
+            </dl>
           </div>
         </section>
       </div>

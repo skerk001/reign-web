@@ -1,9 +1,10 @@
-// Percentile bars — the profile/compare "skill profile" as small labeled bars,
-// one per category. Replaces the old radial "StatBloom": bar length maps
-// linearly to percentile (petal area didn't), and the 50th-percentile tick
-// gives every row a common reference line.
+// Percentile bars: the profile/compare "skill profile" as small labelled bars,
+// one per category. Bar length maps linearly to percentile and the tick at the
+// 50th percentile gives every row a common reference line.
+import { C } from '../utils/eras';
 
-const tierColor = v => (v >= 90 ? '#5DFDCB' : v >= 70 ? '#7CC6FE' : v >= 40 ? '#8789C0' : '#565a7c');
+// Ink for elite, grey below: the bar's length already carries the value.
+const tierColor = v => (v >= 90 ? C.ink : v >= 50 ? '#6e6e6e' : '#b5b5b5');
 
 export function PercentileBars({ data, accent }) {
   if (!data?.length) return null;
@@ -19,12 +20,12 @@ export function PercentileBars({ data, accent }) {
               <span className="pbar-median" />
               <div className="pbar-fill" style={{ width: `${Math.max(1.5, v)}%`, background: color }} />
             </div>
-            <span className="pbar-pct" style={{ color }}>{d.value >= 100 ? '99+' : d.value}th</span>
+            <span className="pbar-pct">{d.value >= 100 ? '99+' : d.value}</span>
             <span className="pbar-raw">{d.raw}</span>
           </div>
         );
       })}
-      <div className="pbar-foot">percentile vs all qualifying seasons · | = league median</div>
+      <div className="pbar-foot">Percentile among all qualifying seasons. The tick marks the league median.</div>
     </div>
   );
 }

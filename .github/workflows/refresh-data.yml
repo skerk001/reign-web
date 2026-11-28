@@ -1,8 +1,8 @@
 name: Refresh REIGN data
 
 # Pulls the current NBA season from Basketball-Reference every morning,
-# re-scores it with the published REIGN formulas, regenerates the derived
-# data files, and commits the result. The commit is what triggers the site
+# refreshes the REIGN 3 inputs, re-scores with scripts/reign3_compute.py,
+# regenerates the derived data files, and commits the result. The commit is what triggers the site
 # to redeploy (Netlify/Vercel build on push), so the live numbers move on
 # their own each day.
 
@@ -53,13 +53,15 @@ jobs:
 
       - name: Commit if data changed
         run: |
-          if git diff --quiet -- public/data; then
+          if git diff --quiet -- public/data scripts/inputs; then
             echo "No data changes today — nothing to commit."
             exit 0
           fi
           git config user.name  "reign-data-bot"
           git config user.email "actions@users.noreply.github.com"
           SEASON=$(python3 -c "import scripts.refresh_current_season as r; print(r.current_season_year())" 2>/dev/null || date +%Y)
-          git add public/data
+          # The inputs are committed with the data so every score can be
+          # regenerated from what is in the repository.
+          git add public/data scripts/inputs
           git commit -m "Auto-refresh ${SEASON} season data ($(date -u +%Y-%m-%d))"
           git push

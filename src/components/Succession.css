@@ -1,0 +1,64 @@
+.succ { background: var(--black); color: var(--on-black); }
+.succ-inner { max-width: var(--max-width); margin: 0 auto; padding: 44px var(--pad) 44px; }
+
+.succ-head { display: grid; grid-template-columns: auto minmax(0, 46ch); gap: 24px 64px; align-items: end; justify-content: space-between; }
+.succ-title { font-size: clamp(3.25rem, 9vw, 7rem); font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; line-height: 0.86; letter-spacing: 0; }
+.succ-lede { color: var(--on-black-2); font-size: 1.0625rem; line-height: 1.5; padding-bottom: 6px; }
+
+.succ-chart-wrap { position: relative; margin-top: 56px; }
+.succ-chart { display: flex; align-items: flex-end; height: 240px; cursor: crosshair; touch-action: pan-y; border-bottom: 1px solid var(--on-black-muted); }
+.succ-chart:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
+.succ-bar { flex: 1 1 0; min-width: 0; background: var(--gold); border-left: 1px solid var(--black); pointer-events: none; }
+.succ-bar.alt { background: var(--gold-pale); }
+.succ-bar.first { border-left-width: 3px; }
+.succ-bar.sel { background: var(--paper); }
+
+.succ-labels { position: absolute; inset: 0 0 auto 0; height: 240px; pointer-events: none; }
+.succ-label { position: absolute; transform: translateX(-50%); font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; font-size: 1.125rem; line-height: 1; color: var(--on-black-2); white-space: nowrap; }
+.succ-label.on { color: var(--paper); }
+
+.succ-axis { display: flex; margin-top: 8px; }
+.succ-era { font-size: 0.75rem; color: var(--on-black-muted); border-left: 1px solid var(--on-black-muted); padding: 2px 0 0 6px; white-space: nowrap; overflow: hidden; }
+.succ-era b { font-weight: 600; color: var(--on-black-2); }
+
+.succ-read { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr); gap: 24px 48px; align-items: center; min-height: 96px; }
+.succ-king { display: flex; gap: 16px; align-items: stretch; min-width: 0; }
+.succ-flag { width: 10px; flex: none; border-top: 22px solid; }
+.succ-season { font-size: 0.875rem; color: var(--on-black-2); font-variant-numeric: tabular-nums; }
+.succ-season span { margin-left: 8px; color: var(--on-black-muted); }
+.succ-name { all: unset; cursor: pointer; display: block; font-size: clamp(2rem, 4.4vw, 3.25rem); font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; line-height: 0.95; margin: 4px 0 6px; }
+.succ-name:hover { color: var(--gold); }
+.succ-name:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.succ-run { font-size: 0.8125rem; color: var(--on-black-muted); }
+
+.succ-score { display: flex; align-items: center; gap: 18px; }
+.succ-score-n { font-size: clamp(3rem, 6vw, 4.5rem); font-stretch: var(--w-display); font-weight: 800; line-height: 0.9; color: var(--gold); min-width: 4.2ch; font-variant-numeric: tabular-nums; }
+.succ-score-parts { display: grid; gap: 4px; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.succ-score-parts .o { color: #ff8a75; }
+.succ-score-parts .d { color: #8fb1ff; }
+
+.succ-next { list-style: none; font-size: 0.875rem; color: var(--on-black-muted); display: grid; gap: 6px; justify-self: end; min-width: min(100%, 250px); }
+.succ-next li { display: flex; gap: 10px; align-items: baseline; }
+.succ-next button { all: unset; cursor: pointer; color: var(--on-black); font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.succ-next button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.succ-next button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.succ-next .num { color: var(--on-black-2); }
+
+@media (max-width: 900px) {
+  .succ-head { grid-template-columns: 1fr; }
+  .succ-read { grid-template-columns: 1fr auto; }
+  .succ-next { grid-column: 1 / -1; justify-self: start; grid-auto-flow: column; gap: 24px; }
+}
+@media (max-width: 720px) {
+  .succ-inner { padding-top: 28px; padding-bottom: 32px; }
+  .succ-lede { font-size: 1rem; }
+  .succ-chart-wrap { margin-top: 44px; }
+  .succ-chart, .succ-labels { height: 170px; }
+  .succ-bar { border-left-width: 0; }
+  .succ-bar.first { border-left: 1px solid var(--black); }
+  .succ-label { font-size: 0.875rem; }
+  .succ-era-yrs { display: none; }
+  .succ-read { grid-template-columns: 1fr; gap: 18px; }
+  .succ-score-n { min-width: 0; }
+  .succ-next { grid-auto-flow: row; gap: 6px; width: 100%; }
+}

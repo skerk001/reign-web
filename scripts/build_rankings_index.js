@@ -20,6 +20,7 @@ const KEEP = [
   'reign', 'reign_off', 'reign_def',
   'pts', 'reb', 'ast', 'stl', 'blk',
   'fgp', 'fg3p', 'tsp', 'min',
+  'gp',   // games: the playoff leaderboard's 8-game minimum
 ];
 
 // Mid-season-traded players carry BOTH a combined ('2TM') row and per-team

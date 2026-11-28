@@ -1,134 +1,234 @@
-/* Self-hosted fonts (public/fonts) — replaces the render-blocking Google Fonts
-   @import. Latin + latin-ext subsets only (latin-ext covers Jokić/Dončić etc.);
-   unicode-range means the browser downloads only the subsets a page uses. */
-@import './fonts.css';
+/* REIGN design system — "rafters and floor".
+   Black above (nav, page bands) like an arena's rafters; a white floor for the
+   data. Gold is reserved for the crown: rank one, peaks, awards. REIGN totals
+   read in ink, offense in red, defense in blue. One family, Archivo, using its
+   width axis: extra-condensed for names and titles, semi-condensed for figures. */
 
 :root {
-  /* Warm white palette */
-  --bg-page: #faf8f5;
-  --bg-white: #ffffff;
-  --bg-cream: #f5f2ed;
-  --bg-hover: #f0ece5;
-  --bg-active: #ebe6dc;
-  --bg-header: #2c2418;
-  --bg-nav: #1a1510;
+  /* Surfaces */
+  --black: #000000;
+  --paper: #ffffff;
+  --wash: #f3f3f3;
+  --wash-2: #e9e9e9;
 
-  /* Text */
-  --text-primary: #1a1a1a;
-  --text-secondary: #4a4a4a;
-  --text-tertiary: #7a7a7a;
-  --text-muted: #aaa8a4;
-  --text-inverse: #faf8f5;
+  /* Ink */
+  --ink: #000000;
+  --ink-2: #3d3d3d;
+  --muted: #6b6b6b;
+  --line: #dedede;
+  --line-2: #b5b5b5;
 
-  /* REIGN Gold — deeper for legibility on white */
-  --reign-gold: #b8860b;
-  --reign-gold-dark: #8b6508;
-  --reign-gold-light: #d4a020;
-  --reign-gold-bg: rgba(184, 134, 11, 0.08);
-  --reign-gold-bg-strong: rgba(184, 134, 11, 0.14);
+  /* On black */
+  --on-black: #ffffff;
+  --on-black-2: #bdbdbd;
+  --on-black-muted: #8f8f8f;
+  --black-line: #2e2e2e;
 
-  /* Offense (warm amber/orange) */
-  --off-color: #c2660a;
-  --off-light: #e07a10;
-  --off-bg: rgba(194, 102, 10, 0.07);
+  /* Crown */
+  --gold: #f2b705;
+  --gold-pale: #f8dc82;
+  --gold-text: #7d5a00;   /* gold that passes AA as text on white */
 
-  /* Defense (steel blue) */
-  --def-color: #2968a8;
-  --def-light: #3580cc;
-  --def-bg: rgba(41, 104, 168, 0.07);
+  /* Offense / defense: fills, then AA-safe text on white */
+  --off: #e8432d;
+  --off-text: #b8301c;
+  --def: #1f5fe0;
+  --def-text: #1a4fc0;
+  --neg-bg: #f8e4e1;
+  --neg-text: #9b2c1d;
 
-  /* Accents */
-  --positive: #1a8a4a;
-  --negative: #c03030;
-  --border: #e0dcd5;
-  --border-light: #ece8e0;
-  --border-dark: #ccc8c0;
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
-  --shadow-md: 0 2px 8px rgba(0,0,0,0.08);
+  /* Eras are ordered in time, so they share one ramp: older seasons fade like
+     an old photograph, the modern game prints in full ink. */
+  --era-p: #cdbf9f;
+  --era-l: #a98b4f;
+  --era-c: #6e5a36;
+  --era-m: #000000;
 
-  /* Typography */
-  --font-display: 'Source Serif 4', Georgia, serif;
-  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'SF Mono', monospace;
+  /* Type */
+  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --w-display: 62%;
+  --w-num: 88%;
 
   /* Layout */
-  --nav-height: 58px;
-  --max-width: 1360px;
-  --pad: 20px;
-
-  /* ── Dark theme (REIGN v2) — shared surface/ink/accent tokens ── */
-  --bg: #08090A;
-  --surface: linear-gradient(165deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012));
-  --surface-2: rgba(255,255,255,0.05);
-  --panel: rgba(0,0,0,0.28);
-  --ink: #f4f6ff;
-  --ink-2: #c9cdec;
-  --muted: #8789C0;
-  --faint: #6f7290;
-  --line: rgba(135,137,192,0.16);
-  --line-2: rgba(135,137,192,0.28);
-  --mint: #5DFDCB;
-  --gold: #F5B942;
-  --ec-pioneer: #8789C0; --ec-legacy: #D97706; --ec-classic: #2563EB; --ec-modern: #10B981;
+  --max-width: 1280px;
+  --pad: 32px;
+  --radius: 3px;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
-  font-size: 14px;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: var(--font-body);
-  background: var(--bg);
-  color: var(--ink);
+  font-family: var(--font);
+  font-size: 0.9375rem;
   line-height: 1.5;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-::-webkit-scrollbar-track { background: #0d0f13; }
-::-webkit-scrollbar-thumb { background: rgba(135,137,192,0.3); }
+#root { min-height: 100vh; }
 
-#root {
-  min-height: 100vh;
+a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+:focus-visible { outline: 2px solid var(--def); outline-offset: 2px; }
+.band :focus-visible, .nav :focus-visible { outline-color: var(--gold); }
+
+::selection { background: var(--gold); color: var(--black); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-a { color: var(--reign-gold-dark); text-decoration: none; }
-a:hover { text-decoration: underline; }
+/* ── Type roles ── */
+.display {
+  font-stretch: var(--w-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.92;
+  letter-spacing: 0.005em;
+}
+.num, .tnum {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-stretch: var(--w-num);
+}
 
-::selection { background: rgba(184, 134, 11, 0.2); }
+/* ── Page frame ── */
+.wrap { max-width: var(--max-width); margin: 0 auto; padding: 0 var(--pad); }
+.page { padding-bottom: 96px; }
 
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--bg-cream); }
-::-webkit-scrollbar-thumb { background: var(--border-dark); border-radius: 4px; }
+/* Black band at the top of every page: title, one line of context, and the
+   page's primary controls. */
+.band { background: var(--black); color: var(--on-black); }
+.band-inner { max-width: var(--max-width); margin: 0 auto; padding: 40px var(--pad) 36px; }
+.band-title { font-size: clamp(2.75rem, 7vw, 5rem); font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; line-height: 0.9; }
+.band-lede { margin-top: 14px; max-width: 62ch; color: var(--on-black-2); font-size: 1rem; }
+.band-tools { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
-/* Tabular numbers for all data */
-.tnum { font-variant-numeric: tabular-nums; }
+.section { margin-top: 64px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); margin-bottom: 20px; }
+.h2 { font-size: 2rem; font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; line-height: 1; }
+.h3 { font-size: 1rem; font-weight: 700; line-height: 1.25; }
+.note { color: var(--muted); font-size: 0.8125rem; max-width: 76ch; }
+.section-head .note { flex: 1 1 280px; }
+.section-head .tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
-/* ── Heatmap legend ── */
-.heat-legend { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 0 4px; }
-.hl-cap { font-size: 0.7rem; font-weight: 800; color: var(--faint); text-transform: uppercase; letter-spacing: 1px; }
-.hl-item { display: inline-flex; align-items: center; gap: 7px; }
-.hl-label { font-size: 0.66rem; font-weight: 800; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
-.hl-bar { width: 64px; height: 9px; border-radius: 5px; border: 1px solid var(--line); }
-.hl-note { font-size: 0.7rem; color: var(--faint); font-weight: 600; }
-.hl-neg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #3b2327; vertical-align: middle; margin: 0 2px; }
+/* ── Controls ── */
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: var(--radius); overflow: hidden; background: var(--paper); max-width: 100%; }
+.seg button {
+  border: 0; background: none; padding: 8px 14px; font-size: 0.8125rem; font-weight: 600;
+  white-space: nowrap; color: var(--ink); border-left: 1px solid var(--ink);
+}
+.seg button:first-child { border-left: 0; }
+.seg button:hover { background: var(--wash); }
+.seg button.on, .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:focus-visible { outline-offset: -3px; }
 
-/* ── Shared segmented toggle (Viz + Eras) ── */
-.vc-toggle { display: inline-flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 4px; }
-.vc-btn { padding: 9px 18px; border-radius: 8px; border: none; background: none; font-family: var(--font-body); font-size: 0.9rem; font-weight: 800; color: var(--muted); cursor: pointer; transition: all 0.12s; }
-.vc-btn.on { background: var(--mint); color: #08090A; }
-.vc-btn:hover:not(.on) { color: var(--ink); }
+.band .seg { border-color: var(--on-black-muted); background: transparent; }
+.band .seg button { color: var(--on-black); border-left-color: var(--on-black-muted); }
+.band .seg button:hover { background: #1f1f1f; }
+.band .seg button.on, .band .seg button[aria-pressed="true"] { background: var(--paper); color: var(--black); }
 
-/* ── Shared percentile-bar styles (skill profile on Players + Compare) ── */
-.pbars { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; max-width: 560px; }
-.pbar-row { display: grid; grid-template-columns: 92px 1fr 46px 92px; align-items: center; gap: 10px; }
-.pbar-label { font-size: 0.8rem; font-weight: 800; color: var(--ink-2); }
-.pbar-track { position: relative; height: 12px; background: rgba(135,137,192,0.12); border-radius: 3px; overflow: hidden; }
-.pbar-fill { height: 100%; border-radius: 3px 2px 2px 3px; }
-.pbar-median { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(244,246,255,0.35); z-index: 1; }
-.pbar-pct { font-family: var(--font-mono); font-size: 0.85rem; font-weight: 900; text-align: right; }
-.pbar-raw { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; color: var(--muted); text-align: right; white-space: nowrap; }
-.pbar-foot { font-size: 0.68rem; color: var(--faint); font-weight: 600; padding-top: 4px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--ink); border-radius: var(--radius);
+  background: var(--ink); color: var(--paper); padding: 9px 16px; font-size: 0.8125rem; font-weight: 700;
+  text-decoration: none; white-space: nowrap;
+}
+.btn:hover { background: var(--ink-2); border-color: var(--ink-2); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: var(--wash); border-color: var(--ink); }
+.band .btn { background: var(--gold); border-color: var(--gold); color: var(--black); }
+.band .btn:hover { background: var(--gold-pale); border-color: var(--gold-pale); }
+.band .btn.ghost { background: transparent; color: var(--on-black); border-color: var(--on-black-muted); }
+.band .btn.ghost:hover { background: #1f1f1f; border-color: var(--on-black); }
 
+.field {
+  border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--paper);
+  padding: 8px 12px; font-size: 0.875rem; min-width: 0;
+}
+.field:hover { border-color: var(--ink); }
+.field::placeholder { color: var(--muted); }
+select.field { padding-right: 30px; appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 11px center; font-weight: 600; font-size: 0.8125rem; }
+.band .field { background-color: #141414; border-color: var(--on-black-muted); color: var(--on-black); }
+select.band-select, .band select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E"); }
+.band .field::placeholder { color: var(--on-black-muted); }
+.band .field:hover { border-color: var(--on-black); }
+
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.check input { width: 16px; height: 16px; accent-color: var(--ink); }
+
+/* ── Tables ── */
+.tbl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9375rem; }
+.tbl th {
+  text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap;
+  padding: 10px 10px 8px; border-bottom: 2px solid var(--ink); background: var(--paper);
+}
+.tbl td { padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl tbody tr:hover td:not(.heat) { background: var(--wash); }
+.tbl th.r, .tbl td.r { text-align: right; }
+.tbl td.r, .tbl td.heat { font-variant-numeric: tabular-nums lining-nums; font-stretch: var(--w-num); }
+.tbl th.sortable { cursor: pointer; user-select: none; }
+.tbl th.sortable:hover { color: var(--ink); }
+.tbl th button.sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.tbl th button.sort:focus-visible { outline: 2px solid var(--def); outline-offset: 2px; }
+.tbl th[aria-sort] { color: var(--ink); }
+.sort-arrow { font-size: 0.6875rem; opacity: 0; }
+th[aria-sort] .sort-arrow { opacity: 1; }
+/* Heat cells: a hairline of paper between neighbours keeps three ramps legible. */
+.tbl td.heat { text-align: right; font-weight: 700; box-shadow: inset 1px 0 0 var(--paper); border-bottom-color: var(--paper); }
+.dash { color: var(--muted); }
+
+/* ── Era tag ── */
+.era-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--ink-2); white-space: nowrap; }
+.era-tag i { width: 9px; height: 9px; display: inline-block; flex: none; }
+.era-tag + .era-tag { margin-left: 10px; }
+
+/* ── Team tab: a two-tone flag in the club's colours ── */
+.team-tab { display: inline-block; flex: none; overflow: hidden; }
+
+/* ── Heat legend ── */
+.heat-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 0.8125rem; color: var(--muted); }
+.hl-item { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 600; }
+.hl-bar { display: inline-flex; height: 10px; }
+.hl-bar i { width: 14px; height: 10px; display: block; }
+.hl-neg { display: inline-block; width: 14px; height: 10px; background: var(--neg-bg); vertical-align: middle; margin-right: 6px; }
+
+/* ── Percentile bars (skill profile on Players + Compare) ── */
+.pbars { display: grid; gap: 10px; max-width: 620px; }
+.pbar-row { display: grid; grid-template-columns: 96px 1fr 44px 84px; align-items: center; gap: 12px; }
+.pbar-label { font-size: 0.875rem; font-weight: 600; }
+.pbar-track { position: relative; height: 14px; background: var(--wash); }
+.pbar-fill { height: 100%; }
+.pbar-median { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink); z-index: 1; }
+.pbar-pct { font-size: 0.875rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; font-stretch: var(--w-num); }
+.pbar-raw { font-size: 0.8125rem; color: var(--muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-stretch: var(--w-num); }
+.pbar-foot { font-size: 0.75rem; color: var(--muted); padding-top: 2px; }
+
+/* ── Loading / error ── */
+.state { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: var(--max-width); margin: 0 auto; padding: 72px var(--pad); min-height: 50vh; }
+.state-title { font-size: 2rem; font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; line-height: 1; }
+.state-bar { width: 160px; height: 4px; background: var(--wash-2); overflow: hidden; }
+.state-bar::after { content: ''; display: block; width: 40%; height: 100%; background: var(--ink); animation: state-slide 1s ease-in-out infinite alternate; }
+@keyframes state-slide { from { transform: translateX(0); } to { transform: translateX(150%); } }
+
+@media (max-width: 720px) {
+  :root { --pad: 16px; }
+  .band-inner { padding-top: 28px; padding-bottom: 28px; }
+  .section { margin-top: 48px; }
+  .h2 { font-size: 1.75rem; }
+  .seg { overflow-x: auto; }
+  .pbar-row { grid-template-columns: 84px 1fr 40px; }
+  .pbar-raw { display: none; }
+}

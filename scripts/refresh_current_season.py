@@ -10,7 +10,7 @@ the latest season current. This script:
 
   1. fetches the season's per-game and advanced tables from basketball-reference
   2. joins them into rows in the same schema as `seasons_modern.json`
-  3. scores each row with `reign_score.py` (the published per-era formulas)
+  3. leaves scoring to `reign3_compute.py --apply`, the next pipeline step
   4. upserts them into `seasons_modern.json` -- rows for the target year are
      replaced, every other year is left byte-for-byte untouched.
 
@@ -269,12 +269,6 @@ def main():
     ap.add_argument('--source-dir', default=None)
     args = ap.parse_args()
 
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        'reign_score', os.path.join(os.path.dirname(__file__), 'reign_score.py'))
-    reign_score = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(reign_score)
-
     # bref names pages by END year (NBA_2026 == the 2025-26 season); the dataset
     # stores seasons by START year. Keep both: fetch with bref_year, store
     # season_year. (--year is the bref/end year, matching the workflow input.)
@@ -309,16 +303,18 @@ def main():
         print('  no playoff rows yet (postseason not started / empty page)')
 
     fresh = apply_name_aliases(rs + po, season_year)
-    formulas = reign_score.load_formulas()
+    # Scores are NOT computed here. REIGN 3 judges each season against a
+    # five-season window, so one season cannot be scored alone; the next
+    # pipeline step (reign3_compute.py --apply) scores every season. Rows get
+    # placeholders until then, and no archived previous score.
     for r in fresh:
-        r['reign_off'], r['reign_def'], r['reign'] = reign_score.score_row(r, 'modern', formulas)
+        r['reign_off'] = r['reign_def'] = r['reign'] = 0.0
+        r['reign_v1'] = r['reign_v1_off'] = r['reign_v1_def'] = None
         r['advanced_source'] = 'bref'
 
-    fresh.sort(key=lambda r: -r['reign'])
     rs_n = sum(1 for r in fresh if r['type'] == 'RS')
     po_n = sum(1 for r in fresh if r['type'] == 'PO')
-    print(f'built {rs_n} RS + {po_n} PO rows; top: ' +
-          ', '.join(f"{r['name']} {r['reign']:+.1f}" for r in fresh[:5]))
+    print(f'built {rs_n} RS + {po_n} PO rows (unscored until reign3_compute.py --apply)')
 
     if args.dry_run:
         print('(dry run -- not writing)')
@@ -329,7 +325,7 @@ def main():
     merged = upsert(modern, fresh, season_year)
     json.dump(merged, open(MODERN, 'w'), indent=0)
     print(f'wrote {os.path.relpath(MODERN)}: year {season_year} {before} -> {len(fresh)} rows '
-          f'({len(merged)} total). Now rerun build_derived --full + build_*.js.')
+          f'({len(merged)} total). Now run reign3_compute.py --apply, then build_derived --full + build_*.js.')
     return 0
 
 

@@ -1,208 +1,116 @@
-.cmp { min-height: calc(100vh - var(--nav-height)); background: var(--bg); }
-.cmp-wrap { max-width: var(--max-width); margin: 0 auto; padding: 0 var(--pad) 60px; }
+/* Compare: two or three players side by side. Identity colours (ink, deep
+   gold, grey) are set inline from PLAYER_COLORS in Compare.jsx. */
 
-/* ═══ HEADER ═══ */
-.cmp-header { padding: 32px 0 18px; border-bottom: 1px solid var(--line); }
-.cmp-title { font-family: var(--font-display); font-size: 3rem; font-weight: 800; color: var(--ink); letter-spacing: -1px; }
-.cmp-desc { font-size: 0.95rem; color: var(--muted); margin-top: 6px; font-weight: 600; }
+.cmp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ═══ PLAYER SELECTOR BAR ═══ */
-.cmp-selectors { display: flex; gap: 12px; align-items: flex-start; padding: 24px 0 8px; flex-wrap: wrap; }
-.cmp-slot { flex: 1; min-width: 260px; max-width: 440px; position: relative; }
-.cmp-slot-label { font-size: 0.7rem; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
-.cmp-search-wrap { position: relative; }
-.cmp-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.cmp-search {
-  width: 100%; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
-  font-family: var(--font-body); font-size: 1.1rem; font-weight: 700;
-  padding: 14px 16px 14px 44px; border-radius: 10px; outline: none; transition: all 0.15s;
-}
-.cmp-search::placeholder { color: var(--faint); font-weight: 600; }
-.cmp-search:focus { border-color: var(--mint); box-shadow: 0 0 0 4px rgba(93,253,203,0.16); }
-.cmp-search.has-player { border-color: var(--mint); background: rgba(93,253,203,0.08); font-weight: 900; }
-.cmp-results {
-  position: absolute; top: 100%; left: 0; width: 100%; background: #0d0f13;
-  border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-  z-index: 50; overflow: hidden; margin-top: 4px; max-height: 320px; overflow-y: auto;
-}
-.cmp-result {
-  display: flex; justify-content: space-between; align-items: center;
-  width: 100%; text-align: left; background: none; border: none;
-  padding: 12px 16px; font-family: var(--font-body); font-size: 1rem; font-weight: 800;
-  color: var(--ink); cursor: pointer; border-bottom: 1px solid var(--line);
-}
-.cmp-result:hover { background: rgba(93,253,203,0.1); color: var(--mint); }
-.cmp-result:last-child { border-bottom: none; }
-.cmp-result-meta { font-size: 0.78rem; color: var(--muted); font-weight: 700; font-family: var(--font-mono); }
+/* ── Pickers in the band ── */
+.cmp-pickers { align-items: flex-end; }
+.cmp-slot { flex: 1 1 220px; max-width: 320px; min-width: 0; }
+.cmp-slot-label { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; color: var(--on-black-2); margin-bottom: 6px; }
+.cmp-slot-box { position: relative; }
+.cmp-search { width: 100%; padding-right: 40px; font-size: 0.9375rem; }
+.band .cmp-search.has-player::placeholder { color: var(--on-black); font-weight: 600; opacity: 1; }
+.band .cmp-search.has-player:focus::placeholder { color: var(--on-black-muted); font-weight: 400; }
+.cmp-clear { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 36px; border: 0; background: none; color: var(--on-black-2); font-size: 1.25rem; line-height: 1; }
+.cmp-clear:hover { color: var(--on-black); }
+.cmp-results { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: var(--radius); max-height: 320px; overflow-y: auto; }
+.cmp-result { display: flex; width: 100%; justify-content: space-between; gap: 12px; align-items: baseline; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 9px 12px; text-align: left; font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.cmp-result:last-child { border-bottom: 0; }
+.cmp-result:hover, .cmp-result:focus-visible { background: var(--wash); }
+.band .cmp-result:focus-visible { outline: 2px solid var(--def); outline-offset: -2px; }
+.cmp-result-meta { font-size: 0.75rem; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.cmp-check { color: var(--on-black); }
+.band .cmp-check input { accent-color: var(--gold); }
+.cmp-export { margin-left: auto; }
 
-.cmp-add-slot {
-  flex: 0 0 auto; min-width: 180px; height: 54px;
-  background: none; border: 1px dashed var(--line-2); border-radius: 10px;
-  font-family: var(--font-body); font-size: 0.95rem; font-weight: 800; color: var(--muted);
-  cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px;
-  align-self: flex-end;
-}
-.cmp-add-slot:hover { border-color: var(--mint); color: var(--mint); background: rgba(93,253,203,0.06); }
+/* ── Empty state ── */
+.cmp-empty { display: grid; gap: 12px; justify-items: start; }
+.cmp-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
-.cmp-clear-btn {
-  background: none; border: none; color: var(--faint); font-size: 1.4rem; cursor: pointer;
-  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-  width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  transition: all 0.1s; font-weight: 700;
-}
-.cmp-clear-btn:hover { background: rgba(192,48,48,0.2); color: #fca5a5; }
+/* ── Tally ── */
+#cmp-export-zone { background: var(--paper); }
+.cmp-tally { display: flex; flex-wrap: wrap; gap: 0 0.5em; font-size: clamp(2.5rem, 7vw, 5rem); }
+.cmp-tally-item { white-space: nowrap; }
+.cmp-tally-n { font-variant-numeric: tabular-nums lining-nums; }
+.cmp-tally-note { margin: 10px 0 20px; }
 
-/* ═══ POPULAR COMPARISONS ═══ */
-.cmp-popular { padding: 20px 0 12px; }
-.cmp-popular-title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; color: var(--ink); margin-bottom: 10px; }
-.cmp-popular-grid { display: flex; gap: 8px; flex-wrap: wrap; }
-.cmp-popular-btn {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px;
-  font-family: var(--font-body); font-size: 0.88rem; font-weight: 800; color: var(--ink-2);
-  cursor: pointer; transition: all 0.15s; white-space: nowrap;
-}
-.cmp-popular-btn:hover { border-color: var(--mint); box-shadow: 0 2px 12px rgba(93,253,203,0.15); transform: translateY(-1px); }
-.cmp-popular-vs { color: var(--faint); font-weight: 600; margin: 0 4px; }
+/* ── Stat table ── */
+.cmp-tbl { table-layout: fixed; }
+.cmp-tbl th:first-child { width: 30%; }
+.cmp-tbl thead th { vertical-align: bottom; padding-bottom: 12px; white-space: normal; }
+.cmp-ph-top { display: flex; align-items: center; gap: 10px; border-top: 6px solid; padding-top: 10px; margin-bottom: 6px; }
+.cmp-ph-crest { flex: none; }
+.cmp-ph-name { font-size: clamp(1.25rem, 2.6vw, 2rem); color: var(--ink); overflow-wrap: anywhere; }
+.cmp-ph-meta { display: block; font-size: 0.75rem; font-weight: 400; color: var(--muted); }
 
-/* ═══ COMPARISON CONTENT ═══ */
-.cmp-content { padding-top: 16px; }
-.cmp-section { padding: 24px 0; }
-.cmp-section-title { font-family: var(--font-display); font-size: 1.8rem; font-weight: 900; color: var(--ink); margin-bottom: 16px; letter-spacing: -0.5px; }
-.cmp-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.cmp-section-header .cmp-section-title { margin-bottom: 0; }
+.cmp-tbl tbody th { text-align: left; background: none; border-bottom: 1px solid var(--line); }
+.cmp-tbl .cmp-rl { font-size: 0.875rem; font-weight: 400; color: var(--ink-2); white-space: normal; padding: 9px 10px 9px 0; }
+.cmp-tbl .cmp-group th { font-size: 1rem; font-weight: 700; color: var(--ink); padding: 28px 0 8px; border-bottom: 1px solid var(--ink); }
+.cmp-tbl tbody tr.cmp-group:first-child th { padding-top: 16px; }
+.cmp-tbl td.cmp-v { text-align: left; font-size: 1rem; }
+.cmp-tbl td.cmp-v.lose { color: var(--muted); }
+.cmp-tbl td.cmp-v.win { font-weight: 800; color: var(--ink); }
+.cmp-tbl td.heat.cmp-v { padding-left: 10px; font-weight: 600; }
+.cmp-tbl td.heat.cmp-v.win { font-weight: 800; }
+.cmp-tbl tbody tr:hover th.cmp-rl { background: var(--wash); }
+.cmp-mark { display: inline-block; width: 7px; height: 7px; background: currentColor; margin-left: 8px; vertical-align: 0.08em; }
 
-/* ═══ SCORE TALLY ═══ */
-.cmp-tally {
-  display: flex; align-items: center; justify-content: center; gap: 28px;
-  padding: 20px 24px; background: #0d0f13; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 16px;
-}
-.cmp-tally-player { text-align: center; }
-.cmp-tally-name { font-size: 0.78rem; font-weight: 900; color: var(--faint); text-transform: uppercase; letter-spacing: 1px; }
-.cmp-tally-score { font-family: var(--font-mono); font-size: 2.8rem; font-weight: 900; }
-.cmp-tally-dash { font-family: var(--font-display); font-size: 1.4rem; color: var(--gold); font-weight: 800; }
-.cmp-tally-0 { color: #5DFDCB; }
-.cmp-tally-1 { color: #F59E0B; }
-.cmp-tally-2 { color: #7CC6FE; }
+/* ── Best stretches ── */
+.cmp-peaks { display: grid; gap: 28px; }
+.cmp-peak { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; align-items: start; }
+.cmp-peak-rows { display: grid; gap: 8px; }
+.cmp-bar-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px; gap: 12px; align-items: center; font-size: 0.875rem; }
+.cmp-bar-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cmp-bar-fill { height: 22px; flex: none; width: calc((100% - 64px) * var(--p, 0)); min-width: 2px; }
+.cmp-bar-val { font-weight: 600; white-space: nowrap; }
+.cmp-bar-row.win .cmp-bar-val { font-weight: 800; }
+.cmp-bar-years { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ═══ HEAD-TO-HEAD HERO STAT TABLE ═══ */
-.cmp-hero-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.cmp-hero-header { background: #0d0f13; padding: 18px 24px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-.cmp-hero-crest { display: block; margin: 0 auto 8px; }
-.cmp-hero-player-name { font-family: var(--font-display); font-size: 1.65rem; font-weight: 900; line-height: 1.1; }
-.cmp-hero-player-meta { font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-top: 3px; }
-.cmp-hero-col { flex: 1; text-align: center; }
-.cmp-hero-vs { flex: 0 0 60px; text-align: center; font-family: var(--font-display); font-size: 1.1rem; font-weight: 900; color: var(--gold); letter-spacing: 3px; }
+/* ── Career arcs ── */
+.cmp-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 0.875rem; font-weight: 600; margin-bottom: 8px; }
+.cmp-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.cmp-traj-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cmp-traj-svg { display: block; width: 100%; min-width: 640px; height: auto; font-family: var(--font); }
+.cmp-tick { font-size: 13px; fill: var(--muted); font-variant-numeric: tabular-nums; font-stretch: var(--w-num); }
+.cmp-peak-label { font-size: 15px; font-weight: 800; font-stretch: var(--w-num); paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.cmp-tip-1 { font-size: 16px; font-weight: 800; fill: var(--ink); font-stretch: var(--w-num); }
+.cmp-tip-2 { font-size: 13px; fill: var(--ink-2); font-stretch: var(--w-num); }
 
-/* Category group headers */
-.cmp-cat-row { display: flex; align-items: center; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--line); }
-.cmp-cat-label { flex: 1; text-align: center; padding: 10px; font-size: 0.85rem; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+/* ── Skill profile ── */
+.cmp-skill-seg { margin-bottom: 24px; }
+.cmp-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px 48px; }
+.cmp-skill-name { font-size: 1.5rem; }
+.cmp-skill-win { margin: 4px 0 14px; }
 
-/* Stat rows */
-.cmp-stat-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); transition: background 0.1s; }
-.cmp-stat-row:hover { background: rgba(255,255,255,0.025); }
-.cmp-stat-row:last-child { border-bottom: none; }
-.cmp-stat-val {
-  flex: 1; text-align: center; padding: 13px 8px;
-  font-family: var(--font-mono); font-size: 1.5rem; font-weight: 900; color: var(--ink);
-  display: flex; align-items: center; justify-content: center;
-}
-.cmp-stat-val.winner { font-size: 1.55rem; color: var(--mint); }
-.cmp-stat-val.loser { color: var(--faint); }
-.cmp-stat-label-center {
-  flex: 0 0 140px; text-align: center; padding: 13px 4px;
-  font-size: 0.92rem; font-weight: 900; color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.5px;
-  display: flex; align-items: center; justify-content: center;
-}
+/* ── Image export (see exportPng): normal-width type, smaller display sizes ── */
+.cmp-exporting { padding: 8px 32px 40px; }
+.cmp-exporting, .cmp-exporting * { font-stretch: 100% !important; font-variant-numeric: normal !important; letter-spacing: 0 !important; }
+.cmp-exporting .h2 { font-size: 1.375rem; }
+.cmp-exporting .cmp-tally { font-size: 2.75rem; }
+.cmp-exporting .cmp-ph-name { font-size: 1.125rem; }
 
-/* ═══ PEAK WINDOW BARS ═══ */
-.cmp-bars-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px 28px; }
-.cmp-bar-group { margin-bottom: 30px; }
-.cmp-bar-group:last-child { margin-bottom: 0; }
-.cmp-bar-group-title { font-family: var(--font-display); font-size: 1.35rem; font-weight: 900; color: var(--ink); margin-bottom: 14px; display: flex; align-items: baseline; gap: 10px; }
-.cmp-bar-group-sub { font-size: 0.92rem; font-weight: 700; color: var(--faint); }
-
-.cmp-bar-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.cmp-bar-name { flex: 0 0 150px; text-align: right; font-size: 1.05rem; font-weight: 900; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cmp-bar-track { flex: 1; height: 44px; background: rgba(255,255,255,0.04); border-radius: 8px; position: relative; overflow: hidden; }
-.cmp-bar-fill { height: 100%; border-radius: 8px; display: flex; align-items: center; justify-content: flex-end; padding-right: 14px; transition: width 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94); min-width: 60px; }
-.cmp-bar-val { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.35); }
-.cmp-bar-val.dark { color: #08090A; text-shadow: none; }
-.cmp-bar-years { flex: 0 0 130px; font-family: var(--font-mono); font-size: 0.88rem; font-weight: 900; color: var(--muted); white-space: nowrap; }
-.cmp-bar-row.bar-winner .cmp-bar-name { color: var(--ink); }
-
-/* Player bar gradient colors */
-.cmp-color-0 { background: linear-gradient(90deg, #065f46, #10B981); }
-.cmp-color-1 { background: linear-gradient(90deg, #92400e, #D97706); }
-.cmp-color-2 { background: linear-gradient(90deg, #1e40af, #3b82f6); }
-
-/* ═══ CAREER TRAJECTORY OVERLAY ═══ */
-.cmp-trajectory-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px 16px; overflow-x: auto; }
-.cmp-trajectory-svg { width: 100%; height: auto; min-height: 400px; }
-.cmp-trajectory-legend { display: flex; gap: 24px; justify-content: center; padding: 16px 0 4px; flex-wrap: wrap; }
-.cmp-legend-item { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; font-weight: 900; color: var(--ink-2); }
-.cmp-legend-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #08090A; }
-
-/* ═══ SKILL BLOOM OVERLAY ═══ */
-.cmp-radar-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; }
-.cmp-blooms { display: flex; gap: 20px; width: 100%; justify-content: center; flex-wrap: wrap; }
-.cmp-bloom-col { flex: 1; min-width: 280px; max-width: 460px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.cmp-bloom-name { font-family: var(--font-display); font-size: 1.25rem; font-weight: 900; text-align: center; }
-.cmp-bloom-win { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--muted); }
-.cmp-bloom-col .bloom { background: none; border: none; padding: 4px 0; width: 100%; }
-
-/* ═══ TOGGLE BUTTONS ═══ */
-.cmp-toggles { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.cmp-toggle { display: flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 4px; }
-.cmp-toggle-btn { background: none; border: none; padding: 10px 20px; border-radius: 8px; font-family: var(--font-body); font-size: 1.05rem; font-weight: 900; color: var(--muted); cursor: pointer; transition: all 0.12s; }
-.cmp-toggle-btn.on { background: var(--mint); color: #08090A; }
-.cmp-toggle-btn:hover:not(.on) { color: var(--ink); }
-
-/* Share/Export button */
-.cmp-share-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: var(--mint); border: none; color: #08090A;
-  font-family: var(--font-body); font-size: 0.88rem; font-weight: 900;
-  padding: 10px 18px; border-radius: 8px; cursor: pointer; transition: all 0.12s;
-}
-.cmp-share-btn:hover { box-shadow: 0 4px 16px rgba(93,253,203,0.3); transform: translateY(-1px); }
-.cmp-share-btn svg { flex-shrink: 0; }
-
-/* ═══ EMPTY STATE ═══ */
-.cmp-empty { text-align: center; padding: 60px 20px; }
-.cmp-empty-icon { font-size: 3.5rem; margin-bottom: 14px; opacity: 0.4; }
-.cmp-award-icon { margin-right: 4px; font-size: 0.85em; }
-.cmp-empty-title { font-family: var(--font-display); font-size: 1.8rem; font-weight: 900; color: var(--ink); margin-bottom: 8px; }
-.cmp-empty-desc { font-size: 0.95rem; color: var(--muted); font-weight: 700; max-width: 400px; margin: 0 auto; }
-
-/* ═══ RESPONSIVE ═══ */
-@media (max-width: 900px) {
-  .cmp-title { font-size: 2.2rem; }
-  .cmp-selectors { flex-direction: column; }
-  .cmp-slot { max-width: 100%; }
-  .cmp-bar-name { flex: 0 0 90px; font-size: 0.8rem; }
-  .cmp-bar-years { flex: 0 0 90px; font-size: 0.65rem; }
-  .cmp-stat-label-center { flex: 0 0 90px; font-size: 0.7rem; }
-  .cmp-hero-player-name { font-size: 1.1rem; }
-  .cmp-stat-val { font-size: 1.05rem; padding: 10px 4px; }
-  .cmp-hero-vs { flex: 0 0 36px; font-size: 0.85rem; }
-  .cmp-tally { gap: 16px; padding: 16px; }
-  .cmp-tally-score { font-size: 1.8rem; }
-  .cmp-section-title { font-size: 1.3rem; }
-  .cmp-popular-grid { gap: 6px; }
-  .cmp-popular-btn { padding: 8px 12px; font-size: 0.78rem; }
-  .cmp-bars-card { padding: 16px 14px; }
-  .cmp-bar-track { height: 34px; }
-  .cmp-radar-card { padding: 16px 8px; }
-}
-@media (max-width: 540px) {
-  .cmp-title { font-size: 1.8rem; }
-  .cmp-hero-header { flex-direction: column; gap: 8px; padding: 14px 16px; }
-  .cmp-hero-vs { flex: 0 0 auto; }
-  .cmp-stat-val { font-size: 0.95rem; padding: 8px 4px; }
-  .cmp-stat-label-center { flex: 0 0 72px; font-size: 0.62rem; }
-  .cmp-bar-name { flex: 0 0 60px; font-size: 0.7rem; }
-  .cmp-bar-years { display: none; }
-  .cmp-bar-track { height: 30px; }
-  .cmp-trajectory-legend { flex-direction: column; gap: 8px; align-items: center; }
+@media (max-width: 720px) {
+  .cmp-tick { font-size: 20px; }
+  .cmp-peak-label { font-size: 22px; }
+  .cmp-traj-svg { min-width: 560px; }
+  .cmp-slot { flex-basis: 100%; max-width: none; }
+  .cmp-third { width: 100%; justify-content: center; }
+  .cmp-export { margin-left: 0; }
+  .cmp-tbl { font-size: 0.875rem; }
+  .cmp-tbl th:first-child { width: 28%; }
+  .cmp-tbl.cmp-n3 th:first-child { width: 25%; }
+  .cmp-tbl th, .cmp-tbl td { padding-left: 6px; padding-right: 4px; }
+  .cmp-tbl .cmp-rl { font-size: 0.8125rem; padding-right: 6px; }
+  .cmp-tbl td.cmp-v { font-size: 0.875rem; }
+  .cmp-tbl td.heat.cmp-v { padding-left: 6px; }
+  .cmp-ph-top { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .cmp-ph-name { font-size: 1.125rem; }
+  .cmp-n3 .cmp-ph-name { font-size: 1rem; }
+  .cmp-mark { width: 6px; height: 6px; margin-left: 5px; }
+  .cmp-peak { grid-template-columns: 1fr; }
+  .cmp-peak-head { display: flex; gap: 10px; align-items: baseline; }
+  .cmp-bar-row { grid-template-columns: 76px minmax(0, 1fr); }
+  .cmp-bar-years { grid-column: 2; margin-top: -6px; font-size: 0.75rem; }
+  .cmp-skills { grid-template-columns: 1fr; }
 }

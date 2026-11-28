@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import Nav from './components/Nav';
 import Loading from './components/Loading';
 import Rankings from './views/Rankings';
-import './index.css';
 
 // Lazy-load non-landing views so the initial bundle ships only Rankings + React.
 // The large Compare/Players/Viz views load on demand per tab.
@@ -52,6 +51,12 @@ export default function App() {
     if (view === 'player' && player) params.set('p', player);
     const qs = params.toString();
     window.history.replaceState(null, '', qs ? '?' + qs : window.location.pathname);
+  }, [view, player]);
+
+  // Each view gets its own document title (tabs, history, shared links).
+  useEffect(() => {
+    const names = { rankings: 'Leaderboard', player: player || 'Players', compare: 'Compare', eras: 'Eras', viz: 'Charts', methodology: 'Method' };
+    document.title = view === 'rankings' ? 'REIGN: NBA player impact across 80 seasons' : `${names[view] || 'REIGN'} | REIGN`;
   }, [view, player]);
 
   return (
