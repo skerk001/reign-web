@@ -110,21 +110,33 @@ def cells(S):
 
 
 def test_A(S, label):
+    """Residuals are centred on the minutes-weighted mean of S inside every
+    resample (the intercept is fitted on a wider sample, so S as a whole sits
+    slightly off zero). Two intervals: seasons resampled, and players
+    resampled, since the same players recur in a cell year after year. A
+    reading is starred only if both exclude zero (reviewer findings 1, 2)."""
     print(f'\n== A. Mean residual (measured on-off minus box estimate), {label}; n={len(S)}')
     res = np.array([r['_res'] for r in S]); mp = np.array([r['_onoff'][0] for r in S])
     ys = np.array([r['year'] for r in S])
+    names = {n: k for k, n in enumerate(sorted({r['name'] for r in S}))}
+    pid = np.array([names[r['name']] for r in S])
+    print(f'  minutes-weighted mean residual of all of S before centring: {wmean(res, mp):+.3f}')
+
+    def line(m):
+        f = lambda i: wmean(res[i][m[i]], mp[i][m[i]]) - wmean(res[i], mp[i])
+        est = f(np.arange(len(S)))
+        (l1, h1), (l2, h2) = ci(boot(ys, f)), ci(boot(pid, f))
+        star = '  *' if (l1 > 0 and l2 > 0) or (h1 < 0 and h2 < 0) else ''
+        return f'{est:+.2f}  seasons [{l1:+.2f}, {h1:+.2f}]  players [{l2:+.2f}, {h2:+.2f}]{star}'
     for stat in ('ast', 'scor', 'stl'):
         v = np.array([z(r, stat) for r in S])
-        edges = np.quantile(v, [.2, .4, .6, .8])
-        b = np.digitize(v, edges)
+        b = np.digitize(v, np.quantile(v, [.2, .4, .6, .8]))
         print(f'  fifths of {stat} z (lowest to highest):')
         for k in range(5):
             m = b == k
-            bs = boot(ys, lambda i: wmean(res[i][m[i]], mp[i][m[i]]))
-            print(f'    {k + 1}: mean z {v[m].mean():+.2f}  n={m.sum():4d}  residual {fmt(wmean(res[m], mp[m]), bs)}')
+            print(f'    {k + 1}: mean z {v[m].mean():+.2f}  n={m.sum():4d}  residual {line(m)}')
     for name, m in cells(S).items():
-        bs = boot(ys, lambda i: wmean(res[i][m[i]], mp[i][m[i]]))
-        print(f'  {name}: n={m.sum()}  residual {fmt(wmean(res[m], mp[m]), bs)}')
+        print(f'  {name}: n={m.sum()} rows, {len(set(pid[m]))} players  residual {line(m)}')
 
 
 # ───────────────────────── B / F: shape ─────────────────────────
@@ -136,19 +148,24 @@ EXTRA = {
 }
 
 
-def test_B(rows):
-    print('\n== B/F. Added shape terms, fitted on non-lockbox calibration seasons (free sign)')
-    C0 = cal_sample(rows, A.OPEN)
+def test_B(rows, ok=A.OPEN, label='non-lockbox'):
+    """Fitted on S, as registered (the first run used the wider 500-minute
+    calibration sample; reviewer finding 4). Gate: both intervals exclude zero."""
+    print(f'\n== B/F. Added shape terms, fitted on S ({label}), free sign')
+    C0 = sample_S(rows, ok)
     ys = np.array([r['year'] for r in C0])
+    names = {n: k for k, n in enumerate(sorted({r['name'] for r in C0}))}
+    pid = np.array([names[r['name']] for r in C0])
     out = {}
     for name, f in EXTRA.items():
         X = np.array([[z(r, s) for s in STATS] + [f(r)] for r in C0])
         y = np.array([r['_onoff'][1] for r in C0]); w = np.array([r['_onoff'][0] for r in C0])
         est = wfit(X, y, w)[1][-1]
-        bs = boot(ys, lambda i: wfit(X[i], y[i], w[i])[1][-1])
-        lo, hi = ci(bs)
-        out[name] = lo > 0 or hi < 0
-        print(f'  {name}: coefficient {fmt(est, bs, 3)}   gate {"PASSES" if out[name] else "fails"}')
+        g = lambda i: wfit(X[i], y[i], w[i])[1][-1]
+        (l1, h1), (l2, h2) = ci(boot(ys, g)), ci(boot(pid, g))
+        out[name] = (l1 > 0 and l2 > 0) or (h1 < 0 and h2 < 0)
+        print(f'  {name}: coefficient {est:+.3f}  seasons [{l1:+.3f}, {h1:+.3f}]  players [{l2:+.3f}, {h2:+.3f}]'
+              f'   gate {"PASSES" if out[name] else "fails"}')
     return out
 
 
@@ -392,28 +409,29 @@ def test_G(rows, ok):
         if r['type'] != 'RS' or R.is_combined(r.get('team')) or None in (a, f, g) or not ok(r['year']):
             continue
         agg[(r['team'], r['year'])][0] += a * g; agg[(r['team'], r['year'])][1] += f * g
+    med = defaultdict(list)
+    for (t, y), (a, f) in agg.items():
+        med[y].append(f)
     by = defaultdict(list)
     for (t, y), (a, f) in agg.items():
-        if f > 2000:
+        if f > 0.7 * np.median(med[y]):   # relative, so short seasons are kept (reviewer finding 7)
             by[y].append(a / f)
-    out = {}
+    sds = {y: np.std(v) for y, v in by.items() if len(v) >= 8}
     for lab, lo, hi in (('1973-1983', 1973, 1983), ('1984-1995', 1984, 1995), ('1996-2024', 1996, 2024)):
-        yy = [y for y in by if lo <= y <= hi and len(by[y]) >= 8]
-        level = np.mean([np.mean(by[y]) for y in yy]); sd = np.mean([np.std(by[y]) for y in yy])
-        out[lab] = sd
+        yy = [y for y in sds if lo <= y <= hi]
+        level = np.mean([np.mean(by[y]) for y in yy]); sd = np.mean([sds[y] for y in yy])
         print(f'  {lab}: league level {level:.3f}, between-team SD {sd:.4f} (relative {sd / level:.3f}), seasons {len(yy)}')
-    f = min(1.0, out['1996-2024'] / out['1984-1995'])
-    print(f'  implied trust f = {f:.3f}; current 0.92; gate for G1 {"PASSES" if abs(f - 0.92) > 0.03 else "fails"}')
+    pre = np.array([sds[y] for y in sds if 1984 <= y <= 1995]); post = np.array([sds[y] for y in sds if 1996 <= y <= 2024])
+    raw = post.mean() / pre.mean()
+    rng = np.random.default_rng(A.RNG_SEED)
+    bs = [rng.choice(post, len(post)).mean() / rng.choice(pre, len(pre)).mean() for _ in range(2000)]
+    f = min(1.0, raw)
+    print(f'  ratio of spreads {raw:.3f}  [{np.percentile(bs, 2.5):.3f}, {np.percentile(bs, 97.5):.3f}]; implied trust f = {f:.3f} (capped at 1); '
+          f'current 0.92; gate for G1 {"PASSES" if abs(f - 0.92) > 0.03 else "fails"} on the point estimate')
     return f
 
 
 # ───────────────────────── H: eras ─────────────────────────
-
-def g_max(n):
-    """Expected maximum of n standard normals (Blom's approximation)."""
-    from statistics import NormalDist
-    return NormalDist().inv_cdf((n - 0.375) / (n + 0.25))
-
 
 def test_H(rows, base, ok, label):
     print(f'\n== H. Era comparability, {label}')
@@ -425,8 +443,8 @@ def test_H(rows, base, ok, label):
     decs = sorted({dec(y) for y in by})
     rng = np.random.default_rng(A.RNG_SEED)
     pool = {d: np.mean([len(by[y]) for y in by if dec(y) == d]) for d in decs}
-    n0 = int(round(min(pool.values())))
-    print(f'  H1/H2 by decade (season means). Equal pool = {n0} players drawn 500 times.')
+    n0 = min(len(by[y]) for y in by if y >= 1950)   # the smallest season, so every season is drawn down (reviewer finding 12)
+    print(f'  H1/H2 by decade (season means). Equal pool = {n0} players (the smallest season from 1950-51) drawn 500 times.')
     print('    decade  pool   1st    5th   20th  median  >=15  >=20   p99 | 1st@equal 5th@equal | top-five OFF  DEF')
     summ = {}
     for d in decs:
@@ -517,7 +535,7 @@ def test_H4(rows, base, ok, ok2, label):
     mv = movers(rows, ok2)
     yy = np.array([o['y'] for o in mv]); dv = np.array([o['dv'] for o in mv])
     sc = np.array([o['r']['r3'][2] * o['share'] for o in mv])
-    bands = ((1973, 1995), (1996, 2009), (2010, 2100))
+    bands = ((1973, 1995), (1996, 2100))   # as registered (reviewer finding 5)
 
     def sl(i):
         return np.array([T.slope(sc[i][(yy[i] >= lo) & (yy[i] <= hi)], dv[i][(yy[i] >= lo) & (yy[i] <= hi)]) for lo, hi in bands])
@@ -525,8 +543,7 @@ def test_H4(rows, base, ok, ok2, label):
     print('  (ii) movers: team change per point of score x minutes share')
     for k, (lo, hi) in enumerate(bands):
         print(f'    {lo}-{min(hi, 2024)}: slope {fmt(est[k], bs[:, k], 3)}  n={((yy >= lo) & (yy <= hi)).sum()}')
-    print(f'    2010 on minus 1996-2009: {fmt(est[2] - est[1], bs[:, 2] - bs[:, 1], 3)}')
-    print(f'    1996 on (both) vs 1973-1995: {fmt((est[1] + est[2]) / 2 - est[0], (bs[:, 1] + bs[:, 2]) / 2 - bs[:, 0], 3)}')
+    print(f'    1996 on minus 1973-1995: {fmt(est[1] - est[0], bs[:, 1] - bs[:, 0], 3)}')
 
 
 # ───────────────────────── candidates ─────────────────────────
@@ -554,7 +571,8 @@ def patched(std_post=None, cal_post=None, off=(), deff=(), ast_trust=None):
         for s in list(off) + list(deff):
             R.SIGN[s] = 0   # free sign: the guardrail never drops it
         if ast_trust is not None:
-            R.RELIABILITY['ast'] = {1984: ast_trust, 1996: 1.0}
+            # 1984-85 to 1995-96 only, as registered; earlier seasons keep 0.92 (reviewer finding 8)
+            R.RELIABILITY['ast'] = {1983: 0.92, 1984: ast_trust, 1996: 1.0}
         yield
     finally:
         R.standardize, R.calibrate = o_std, o_cal
@@ -629,8 +647,8 @@ def main():
     attach_teammates(rows)
     S = attach_residuals(rows, lockbox=lock)
     test_A(S, label)
+    test_B(rows, ok, label)
     if not lock:
-        test_B(rows)
         test_C(rows)
         test_W(rows, base)
     test_D(rows, base.w, ok2, label)

@@ -703,3 +703,109 @@ A candidate that passes its gate (or has none) is scored on non-lockbox seasons 
 MVP voting is not used in any test or decision. It is reported once, after the decisions, as a side reading.
 
 Nothing in this review changes the live scores.
+
+## Round 1: results on non-lockbox seasons
+
+Run: `python3 scripts/reign3_assists.py diag`, then `cand`. Numbers below are after the corrections in the next section.
+
+**A. Calibration by level** (4,024 player-seasons; residual = measured on-off minus the out-of-sample box estimate, points per 100; two intervals, seasons resampled and players resampled):
+
+| Group | Residual | Seasons | Players |
+|---|---|---|---|
+| Top fifth of assists | −0.31 | −0.56 to −0.01 | −0.74 to +0.08 |
+| Top fifth of scoring | +0.28 | +0.08 to +0.50 | −0.11 to +0.67 |
+| Top fifth of steals | +0.16 | −0.17 to +0.48 | −0.28 to +0.55 |
+| High assists, low scoring (335 rows, 144 players) | −0.59 | −1.15 to −0.06 | −1.23 to +0.05 |
+| Low assists, high scoring (237 rows, 108 players) | −0.20 | −0.78 to +0.36 | −0.98 to +0.61 |
+
+The high-assist, low-scoring group is over-predicted by about 0.6 points per 100. The interval excludes zero when seasons are resampled and just fails to when players are.
+
+**B. Shape.** Assist hinge +0.10 (−0.53 to +0.75): no flattening at the top. Steal hinge +0.02: none. Assist × scoring interaction **+0.33 (seasons +0.17 to +0.50; players +0.14 to +0.54): gate passes.** Assists are worth more from players who also score, and less from those who do not.
+
+**C. Stability.** Assist weight 1.37 (1.23 to 1.52); scoring volume 0.49 (0.33 to 0.64); efficiency 1.44 (1.32 to 1.60); steals 1.05 (0.92 to 1.18). Ratio of assist to scoring-volume weight 2.8 (2.1 to 4.3). By period the assist weight is 1.33, 1.61, 1.35 and scoring volume 0.58, 0.59, 0.32. By role: among playmakers assists 1.36 and scoring 0.82; among bigs assists 2.26 and scoring 0.14. The estimates of the assist and scoring weights are nearly uncorrelated (+0.10); scoring and minutes trade off (−0.62).
+
+**W. Team totals.** Fitted on team ratings, assists are worth 0.23 and scoring volume 0.49 (ratio 0.5, against 2.8 from on-off); the same fit puts defensive rebounds at 2.34 and offensive rebounds at 1.41. The two methods disagree sharply on assists and rebounds.
+
+**D. Movers.** 1973-1995 (276 moves): assist part +0.20 (−0.13 to +0.59), scoring part +0.34 (+0.03 to +0.68), difference −0.14 (−0.59 to +0.42). From 1996 (839 moves): +0.46 and +0.44, difference +0.02 (−0.28 to +0.48). Group contrast, high-assist minus high-scoring movers: −0.32 (−2.06 to +1.76) and −0.58 (−1.68 to +0.49). No difference is distinguishable from zero in either period.
+
+**E. Teammates.** With teammates who shoot one SD better, a player's assist z falls by 0.07 (−0.10 to −0.04); it does not rise. Within the top fifth of assists, the residual with an elite scorer on the roster minus without: +0.24 (−0.54 to +1.03). Gate fails.
+
+**F. Steals.** No miscalibration at any level, no hinge, and the steal part predicts team change like the rest.
+
+**G. Scorekeeping.** Between-team spread of assists per made basket: 0.0457 in 1984-1995, 0.0470 in 1996-2024. Ratio 1.03 (0.90 to 1.19). Teams differed no more before 1996-97 than after, so this evidence gives no sign of extra scorekeeper noise; implied trust 1.00. Gate passes on the point estimate (it differs from 0.92), in the direction of *more* trust.
+
+**H. Eras.**
+- H1/H2: the top score averages about 19 in the 1950s and 1960s and 23 in the 2010s and 2020s. Drawn down to the same pool size (67 players), the rise of +4.5 becomes −0.2: all of it is pool size. The 99th percentile is flat by decade (16.3 to 17.7).
+- H3: the top five's offense rises after 2010 through efficiency (2.2 to 2.4 points per 100 in 1970-2009, 2.7 to 3.1 after) and assists. The efficiency z itself has not grown a longer tail (99th percentile 2.4 to 2.5 throughout): the best players now combine several strengths more than they out-shoot the league by more.
+- H4: on-off per score point is 0.56, 0.54, 0.49 in the three periods; 2015-2024 minus 1996-2004 is −0.06 (−0.17 to +0.00). Top-20 residual +0.69, +0.64, −0.21; no difference excludes zero. Movers: 0.14 per point in 1973-1995, 0.22 from 1996; difference +0.08 (−0.07 to +0.26). Gate fails: no era is shown to be inflated.
+
+**Scorecard** (against the current engine; difference, 95%):
+
+| Candidate | a | b | c | t | Verdict |
+|---|---|---|---|---|---|
+| B2, assist × scoring | +0.000 (−0.007, +0.007) | +0.004 (−0.002, +0.009) | +0.001 (−0.007, +0.009) | −0.001 (−0.009, +0.005) | **rejected**: nothing better |
+| W1, mean of on-off and team weights | −0.041 worse | −0.053 worse | +0.025 better | −0.010 same | **rejected**: two worse. The gain on c is close to built in, since c and the team fit share a target |
+| G1, assist trust 1.00 for 1984-1995 | 0 | 0 | 0 | −0.000 | **rejected**: no metric can see it |
+| Hc, efficiency capped at ±3 | 0 | −0.0002 worse | +0.000 | 0 | **rejected**: nothing better |
+| B1, F1, E-c, Ha, Hb | | | | | **rejected** at their gates |
+
+### Correction 6 (the harness, from the independent review)
+
+A fresh reviewer was given the code and outputs, not conclusions. It found no leakage of consequence (rerunning with lockbox seasons deleted before standardizing moved weights by 0.012 at most and changed no reading) and confirmed the residuals, cells, movers and engine patches. What it found, and what was done:
+
+1. *Test A's stars rested on resampling seasons only.* The cells hold the same players year after year. Resampling players instead, every starred reading in A lost its star. Both intervals are now reported and a reading counts only if both exclude zero.
+2. *Residuals in A were not centred.* The intercept is fitted on the 500-minute sample and read on the 1,500-minute sample, leaving a mean of −0.08. Now centred inside each resample.
+3. *B was fitted on the wrong sample* (500+ minutes instead of S). Refitted on S; gates unchanged.
+4. *H4(ii) used three bands* where two were registered. Now two.
+5. *G dropped the whole 1998-99 season* and some teams elsewhere through an absolute cut-off, and gave no interval. With a relative cut-off the ratio is 1.03, not 0.975.
+6. *G1 changed every season before 1984-85 as well.* Now 1984-85 to 1995-96 only, as registered.
+7. *H2's reference pool* was a decade average, so nine early seasons were not drawn down. Now the smallest season.
+8. *My own bug, found before the review:* the first W1 run had no roster stints attached, so the team fit was empty and the weights printed were wrong. It now refuses to run without them.
+
+Also noted by the reviewer and accepted as limits: with 7 to 14 seasons in a period, cluster bootstraps under-cover, so borderline intervals should not be leaned on; "steal minus everything else" in D2 compares across the offense/defense rescale and is exact only from 1996; one unregistered reading (scoring z in E1) was printed and is not used. Of 68 intervals in the diagnostics, two are registered decision readings: the high-assist, low-scoring cell and the interaction gate.
+
+## Lockbox (third use, opened once)
+
+`python3 scripts/reign3_assists.py lockbox`. No candidate reached the lockbox, so this is replication of the readings only. From 1996 the lockbox holds six seasons, two per period: its season intervals are too narrow to trust, and the player intervals are the ones to read.
+
+| Reading | Non-lockbox | Lockbox |
+|---|---|---|
+| High assists, low scoring: residual | −0.59 (players −1.23 to +0.05) | −0.68 (players −1.63 to +0.12) |
+| Low assists, high scoring: residual | −0.20 (−0.98 to +0.61) | +0.52 (−0.73 to +1.78) |
+| Assist × scoring coefficient | +0.33 (players +0.14 to +0.54) | +0.29 (players −0.00 to +0.63) |
+| Movers from 1996, assist minus scoring part | +0.02 (−0.28 to +0.48) | −0.20 (−0.81 to +0.22) |
+| Movers 1973-1995, assist minus scoring part | −0.14 (−0.59 to +0.42) | +0.53 (−0.16 to +1.22) |
+| Top assist fifth, elite scorer on roster minus not | +0.24 (−0.54 to +1.03) | −0.97 |
+| On-off per score point, 2015-2024 minus 1996-2004 | −0.06 (−0.17 to +0.00) | −0.09 |
+| Top-20 residual, 2015-2024 | −0.21 (−1.39 to +0.50) | −1.21 |
+| Rise in top score explained by pool size | all of it | 85% |
+
+The over-prediction of high-assist, low-scoring players and the interaction both reappear at the same size. Neither interval, read by players, excludes zero on the lockbox alone. The teammate reading (E2) flips sign between the two halves and is noise. The era readings lean the same way in both halves (recent top scores predicting slightly less on-off) without reaching the registered bar.
+
+## Outcome of the assist and era review
+
+**No change is adopted. Scores are unchanged.**
+
+*Are assists overvalued?*
+- Not across the board by any test available here. The assist weight is stable across periods and resamples, there is no flattening at the top, and when players change teams the assist part of a score predicts the team's change as well as the scoring part does, in both 1973-1995 and from 1996. That last test has wide intervals and would miss a moderate error.
+- For one class, probably yes, modestly. Players in the top fifth for assists and below the median for scoring have on-off about 0.6 points per 100 lower than their box estimate predicts, and the fit supports an interaction: assists count for more from players who also score. Both appear at the same size in held-out seasons. On the score scale 0.6 points per 100 is roughly one REIGN point.
+- Adding that interaction to the engine improved none of the four scorecard metrics measurably (the largest gain was +0.004 in out-of-sample on-off correlation). Under the rule it is rejected. It is the one near-miss, and it is one of ten candidates, so it should be read as a lead and not a finding.
+- The team-rating method gives assists a sixth of the on-off weight. It also gives rebounds four times theirs, and using it made scores predict on-off and portability worse. The two methods' disagreement is real and unexplained; this review cannot say which is right about assists.
+
+*Is scoring volume undervalued?* No evidence of it. The scoring-volume weight is small but stable (0.33 to 0.64), efficiency carries most of scoring's credit, and the high-scoring, low-assist group is not under-predicted.
+
+*Steals:* no sign of overvaluing at any level.
+
+*Pre-1997 assist trust:* the spread of assists per made basket between teams was no wider before 1996-97 than after. That gives no support for the 0.92 factor and would suggest 1.00, but no metric can tell the two apart, so the owner's setting stands.
+
+*Eras:* the higher top scores of recent decades are a pool-size effect: the best of 340 sits further out than the best of 70. At equal pool size the top score is level from the 1950s on, and the 99th percentile is flat. Whether a larger league should produce higher top scores is a definitional choice, not something the data settles. There is a weak, consistent sign that the very top scores since 2015 predict slightly less on-off than earlier ones; it does not reach the bar.
+
+*What cannot be tested with this data:*
+- Anything about assists before 1973-74 beyond description (71 moves, no on-off).
+- Whether on-off itself is biased for playmakers. A point guard's on-off compares him with his backup; the audit's round 3 could not correct that, and lineup data would be needed.
+- Home-and-away assist splits, the standard test for scorekeeper generosity.
+- Positions from 1973-74; role groups stood in for them.
+
+*MVP voting* was not computed. With no change adopted there is nothing to compare, and it was never a target.
+
+*Movers:* none, since nothing was adopted. The effect of the rejected interaction on individual players was not looked at.
