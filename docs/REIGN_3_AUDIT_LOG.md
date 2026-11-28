@@ -534,3 +534,56 @@ The teammate effect is present in the held-out seasons at a similar size. It is 
 - Before 1996-97 there is no on-off, so portability (metric a) cannot be checked for any correction in those seasons; before 1953-54 teammates' defense cannot be measured at all.
 - The offense-side effects (minutes, ball-handling, efficiency) were measured but not tested for correction.
 - Channels 2 (on-off) and 4 (minutes) from the brief were not reached as rounds; round 0 measured them: on-off shows no sensitivity, minutes shows a clear one (−0.24 to −0.33 standardized).
+
+## Round 3: the team-defense share, with the flaws from rounds 1 and 2 fixed (run at the owner's request)
+
+The stopping rule had ended the review. The owner asked for this one further round.
+
+### Correction 5 (the test), from the round 2 review
+
+- Improvement is judged on the **signed** change in a slope, paired and cross-fitted, not on the change in its absolute value.
+- The quantity under test is the **team-defense term's own slope** on teammate strength. The defense total is reported against the slope that box defense has by itself, since the change does not and should not remove that.
+
+**Pre-registration**
+
+- *Change.* Team-defense input = (team defense z − λ × teammates' defensive strength z) × minutes/36, where the strength is the leave-one-out, minutes-weighted mean of teammates' defensive box estimate over their previous three seasons, z-scored within the season. Differences from round 2:
+  1. **Not applied before 1953-54.** Rebounds were first recorded in 1950-51, so 1953-54 is the first season in which a teammate's previous three seasons all carry an individual defensive stat. Earlier seasons keep the uncorrected team term.
+  2. **One λ for all corrected seasons**, estimated from team-changers. The summary of the last review suggested taking the middle period's size from the within-season level slope; that would break the rule that sizes come from team-changers. Because the strength is z-scored, its scale is already common across periods, the three period estimates (0.32, 0.55, 0.43) sit around the level slopes (0.36, 0.45, 0.45), and one pooled value is the simpler model.
+  3. Playoff rows are corrected with the player's regular-season value, as in round 2.
+- *Hypothesis.* The team-defense term's slope on teammate strength falls in each of three periods (1953-54 to 1972-73, 1973-74 to 1995-96, from 1996-97) with no loss of portability, and the decade guardrail does not get worse.
+- *Primary.* Signed, paired, cross-fitted change in the team term's slope (λ from even seasons applied to odd-start pairs and the reverse): interval wholly below zero pooled and in each period. a overall and for the quarter with the largest baseline team term: not worse. c: not worse.
+- *Reported.* Defense and total slopes before and after, beside box defense's own slope.
+- *Guardrails.* d under correction 4, plus the new start: the same players' change across 1952-53 → 1954-55 must not exceed the baseline's normal range for two-season gaps nearby. e must not exceed the baseline's 2.33 by more than 0.15. f at least 40 of 50. i: signed mean change by decade for all qualified seasons and for seasons at +15 or more. j: by period, correlation of the team term with teammates' defensive strength (should fall toward zero), with the player's own box defense (breaks above 0.30), and of the defense score with teammates' strength.
+- *Decision rule.* Accept if every primary condition and every guardrail holds. Otherwise reject.
+- *Holdout.* If accepted, the change is measured once on the lockbox seasons. That is the lockbox's third use, and it is the first time any correction is measured there. If the team term's slope does not fall there, the change is reverted.
+
+**Result**
+
+λ = 0.459 from 2,159 team-change pairs (0.468 on even seasons, 0.451 on odd).
+
+Team-defense term's slope on teammate strength, points per 100, cross-fitted:
+
+| | Pairs | Before | After (95%) | Signed change, 95% |
+|---|---|---|---|---|
+| All corrected seasons | 1,833 | +0.376 | +0.093 (+0.039 to +0.149) | −0.311 to −0.258 |
+| 1953-54 to 1972-73 | 214 | +0.391 | +0.032 (−0.221 to +0.229) | −0.422 to −0.295 |
+| 1973-74 to 1995-96 | 555 | +0.346 | +0.102 (+0.007 to +0.195) | −0.285 to −0.204 |
+| From 1996-97 | 1,064 | +0.390 | +0.106 (+0.052 to +0.156) | −0.313 to −0.250 |
+| Before 1953-54 (not corrected) | 102 | +0.196 | +0.189 | −0.019 to 0.000 |
+
+Score slopes, for reference (box defense alone has a slope of −0.08 to −0.14 points per 100, which the change does not touch):
+
+| | Defense | Total |
+|---|---|---|
+| All corrected seasons | +0.489 → −0.023 | +0.492 → −0.021 |
+| 1953-54 to 1972-73 | +0.536 → −0.127 | +0.215 → −0.448 |
+| 1973-74 to 1995-96 | +0.401 → −0.074 | +0.254 → −0.222 |
+| From 1996-97 | +0.531 → +0.039 | +0.718 → +0.226 |
+
+The total slope turns negative in the two earlier periods because the offense slope there is negative (players joining stronger teammates lose volume) and is no longer offset by team-defense credit.
+
+Portability a: 0.1960 → 0.1988 (−0.0075 to +0.0118), same; for the quarter with the largest team term 0.2297 → 0.2246 (−0.0205 to +0.0122), same. Stay-versus-move gap c: 0.2017 → 0.1930 (−0.0179 to +0.0011), same.
+
+Guardrails: d change in absolute jump +0.08 (1962), +0.06 (1972), −0.06 (1995), +0.04 (2012); new start, 1952-53 → 1954-55: −0.86 → −0.81 (n = 44), far inside the normal range for nearby two-season gaps. e 2.33 → 2.34. f 44 → 44. i: signed mean change by decade between −0.01 and +0.01; mean absolute change 0.01 (1940s), 0.54, 1.00 (1960s), 0.78, 0.68, 0.63, 0.64, 0.57, 0.60; seasons at +15 or more move between −0.35 and +0.47 with no trend. j: team term against teammates' defensive strength +0.39 / +0.43 / +0.43 → −0.04 / −0.02 / −0.02; against the player's own box defense +0.10–0.12 → +0.17–0.20 (limit 0.30); defense score against teammates' strength +0.13–0.29 → −0.07 to −0.11. Seasons before 1953-54 move by 0.04 on average (0.47 at most), through the shared window and rescale only.
+
+Every pre-registered condition holds. Sent to review.

@@ -509,14 +509,17 @@ def teammate_strength(rows, on_off, quality=None):
 
 
 
-# Periods over which the team-defense correction is sized: the defensive box
-# estimate is minutes and rebounds before 1973-74, gains steals and blocks
-# then, and is fully trusted (and has on-off beside it) from 1996-97.
-TD_PERIODS = ((1900, 1972), (1973, 1995), (1996, 2100))
+# Team-defense correction. Each player's slice of his team's defensive rating
+# is reduced by what his teammates' own defensive records predict. It starts
+# in 1953-54: rebounds were first recorded in 1950-51, so that is the first
+# season in which a teammate's previous three seasons all carry an individual
+# defensive stat. TD_PERIODS is for reporting only.
+TD_START = 1953
+TD_PERIODS = ((TD_START, 1972), (1973, 1995), (1996, 2100))
 
 
 def _period(y):
-    return next(i for i, (a, b) in enumerate(TD_PERIODS) if a <= y <= b)
+    return next((i for i, (a, b) in enumerate(TD_PERIODS) if a <= y <= b), None)
 
 
 def teammate_def_z(rows, on_off):
@@ -545,14 +548,15 @@ def teammate_def_z(rows, on_off):
 
 
 def fit_team_def_lambda(rows, use=None, parity=None):
-    """Per period: slope, among regular-season team-changers, of the change in
-    a player's team-defense z on the change in his teammates' defensive
-    strength (through the means)."""
+    """Slope, among regular-season team-changers from TD_START on, of the
+    change in a player's team-defense z on the change in his teammates'
+    defensive strength. Returns (lambda, pairs)."""
     rs = {(r['name'], r['year']): r for r in rows if r['type'] == 'RS'}
-    acc = [[0.0, 0.0, 0.0, 0.0, 0] for _ in TD_PERIODS]   # sx, sy, sxx, sxy, n
-    for (n, y), r in rs.items():
-        nx = rs.get((n, y + 1))
-        if not nx or (use and not (use(y) and use(y + 1))) or (parity is not None and y % 2 != parity):
+    sx = sy = sxx = sxy = 0.0
+    n = 0
+    for (name, y), r in rs.items():
+        nx = rs.get((name, y + 1))
+        if not nx or y < TD_START or (use and not (use(y) and use(y + 1))) or (parity is not None and y % 2 != parity):
             continue
         if not qualified(r) or not qualified(nx) or None in (r.get('_tsd'), nx.get('_tsd'), r.get('_tz'), nx.get('_tz')):
             continue
@@ -560,22 +564,19 @@ def fit_team_def_lambda(rows, use=None, parity=None):
         if len(t0) == 1 and t0 == t1:
             continue
         dx, dy = nx['_tsd'] - r['_tsd'], nx['_tz'] - r['_tz']
-        a = acc[_period(y)]
-        a[0] += dx; a[1] += dy; a[2] += dx * dx; a[3] += dx * dy; a[4] += 1
-    out = []
-    for sx, sy, sxx, sxy, n in acc:
-        den = sxx - sx * sx / n if n else 0
-        out.append(((sxy - sx * sy / n) / den if den else 0.0, n))
-    return out
+        sx += dx; sy += dy; sxx += dx * dx; sxy += dx * dy; n += 1
+    den = sxx - sx * sx / n if n else 0.0
+    return ((sxy - sx * sy / n) / den if den else 0.0), n
 
 
-def apply_team_def(rows, lambdas):
-    """Team-defense input = (team z - lambda x teammates' strength z) x minutes/36."""
+def apply_team_def(rows, lam):
+    """Team-defense input = (team z - lambda x teammates' strength z) x minutes/36,
+    from TD_START on; earlier seasons keep the plain team z."""
     for r in rows:
         if r.get('_tz') is None:
             continue
         m = num(r.get('min')) or 0
-        adj = lambdas[_period(r['year'])] * r['_tsd'] if r.get('_tsd') is not None and lambdas else 0.0
+        adj = lam * r['_tsd'] if lam and r['year'] >= TD_START and r.get('_tsd') is not None else 0.0
         r['_f']['teamdef'] = (r['_tz'] - adj) * m / 36.0
 
 
