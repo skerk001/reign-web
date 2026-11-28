@@ -103,9 +103,9 @@ export default function Methodology() {
                     <tr key={e.id}>
                       <td className="mth-era"><EraBadge era={e.id} /></td>
                       <td className="num">{e.years}</td>
-                      <td className="r mth-r2 mth-r2-off">{e.off.toFixed(2)}</td>
-                      <td className="r mth-r2 mth-r2-def">{e.def.toFixed(2)}</td>
-                      <td className="mth-inputs">{e.inputs.join(', ')}</td>
+                      <td className="r mth-r2 mth-r2-off" data-label="Offense fit R²">{e.off.toFixed(2)}</td>
+                      <td className="r mth-r2 mth-r2-def" data-label="Defense fit R²">{e.def.toFixed(2)}</td>
+                      <td className="mth-inputs" data-label="Main inputs">{e.inputs.join(', ')}</td>
                       <td className="mth-note">{e.note}</td>
                     </tr>
                   ))}

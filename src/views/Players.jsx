@@ -1,26 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { formatReign } from '../utils/format';
 import { fuzzySearch } from '../utils/fuzzySearch';
 import { useJSON, useAllSeasons } from '../hooks/useData';
-import { PlayerCrest, CareerSkyline } from '../components/PlayerArt';
+import { PlayerCrest } from '../components/PlayerArt';
 import { PercentileBars } from '../components/PlayerCharts';
-import { reignBg, offBg, defBg, relTsBg, clutchBg, textColor } from '../utils/heatmap';
+import { reignBg, offBg, defBg, relTsBg, clutchBg, heatStyle } from '../utils/heatmap';
+import { teamPalette } from '../utils/playerArt';
+import { C } from '../utils/eras';
 import EraBadge from '../components/EraBadge';
 import Loading, { LoadError } from '../components/Loading';
 import './Players.css';
 
-function TsDiffCell({ v }) {
-  if (v == null) return <td className="cf-cell cf-na">—</td>;
-  const num = Number(v);
-  const bg = relTsBg(num);
-  const color = textColor(bg);
-  return (
-    <td className="cf-cell" style={{ background: bg, color, fontWeight: 900 }}>
-      {num > 0 ? '+' : ''}{v}
-    </td>
-  );
-}
-
+const yl = y => `${y}-${String(y + 1).slice(-2)}`;
+const signed = (v, d = 1) => (v == null ? '—' : (v >= 0 ? '+' : '') + Number(v).toFixed(d));
 
 const FEATURED = [
   'LeBron James', 'Michael Jordan', 'Stephen Curry', 'Nikola Jokić',
@@ -34,15 +26,15 @@ const FEATURED = [
 function fS(v) { return v == null ? '—' : Number(v).toFixed(1); }
 function fP(v) { if (v == null) return '—'; return v <= 1 ? (v*100).toFixed(1) : Number(v).toFixed(1); }
 
-function Sparkline({ values, w = 100, h = 28, color = '#5DFDCB' }) {
+function Sparkline({ values, w = 100, h = 28, color = C.ink }) {
   if (!values || values.length < 2) return null;
   const max = Math.max(...values, 1); const min = Math.min(...values, 0);
   const range = max - min || 1;
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - ((v - min) / range) * (h - 4) - 2}`).join(' ');
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="sparkline">
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={w} cy={h - ((values[values.length-1] - min) / range) * (h - 4) - 2} r="3" fill={color} />
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="sparkline" aria-hidden="true">
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={w} cy={h - ((values[values.length-1] - min) / range) * (h - 4) - 2} r="2.5" fill={color} />
     </svg>
   );
 }
@@ -110,64 +102,60 @@ export default function Players({ initialPlayer, onCompare, onPlayerChange }) {
   }, [seasons, playerPeaks]);
 
   if (error) return <LoadError message="Couldn't load the player data." onRetry={retry} />;
-  if (loading) return <Loading message="Loading player data..." />;
+  if (loading) return <Loading message="Loading players" />;
   if (selected) return <PlayerProfile name={selected} seasons={seasons} onBack={() => setSelected(null)} onCompare={onCompare} />;
 
   return (
-    <div className="pl">
-      <div className="pl-wrap">
-        <div className="pl-header">
-          <h1 className="pl-title">Player Profiles</h1>
-          <p className="pl-desc">Career arcs, peak seasons, and REIGN breakdowns for {allNames.length ? allNames.length.toLocaleString() : '3,600+'} players across 80 years</p>
-        </div>
-        <div className="pl-search-area">
-          <div className="pl-search-wrap">
-            <svg className="pl-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
-            <input className="pl-search" type="text" placeholder="Search any player..." value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
-          {searchResults.length > 0 && (
-            <div className="pl-results">
-              {searchResults.map(name => (
-                <button key={name} className="pl-result" onClick={() => { setSelected(name); setSearch(''); }}>{name}</button>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="pl-featured">
-          <h2 className="pl-section-title">Featured Players</h2>
-          <div className="pl-grid">
-            {featuredData.map(c => {
-              const eraColor = c.eras?.[0] === 'Modern' ? '#10B981' : c.eras?.[0] === 'Classic' ? '#2563EB' : c.eras?.[0] === 'Legacy' ? '#D97706' : '#8789C0';
-              return (
-              <button key={c.name} className="pl-card" onClick={() => setSelected(c.name)} style={{borderTopColor: eraColor}}>
-                <div className="pc-top">
-                  <PlayerCrest name={c.name} team={c.peakTeam} off={c.rpo} def={c.rpd} peak={c.rp} size={42} className="pc-crest" />
-                  <div className="pc-info">
-                    <div className="pc-name">{c.name}</div>
-                    <div className="pc-meta">{c.teams?.slice(0,3).join(' · ')} · {c.ys}–{String(c.ye+1).slice(-2)}</div>
-                  </div>
-                </div>
-                <div className="pc-body">
-                  <div className="pc-numbers">
-                    <div className="pc-reign"><span className="pc-val">{formatReign(c.rp)}</span><span className="pc-label">Peak REIGN</span></div>
-                    <div className="pc-split">
-                      <div><span className="pc-off">{formatReign(c.rpo)}</span><span className="pc-sub">OFF</span></div>
-                      <div><span className="pc-def">{formatReign(c.rpd)}</span><span className="pc-sub">DEF</span></div>
-                    </div>
-                  </div>
-                  <Sparkline values={c._spark} w={110} h={36} />
-                </div>
-                <div className="pc-foot">
-                  <div className="pc-box-stats">
-                    {c.ap && <span>{c.ap}p</span>}{c.ar && <span>{c.ar}r</span>}{c.aa && <span>{c.aa}a</span>}
-                  </div>
-                  <div className="pc-rank-badge">#{c.rank}</div>
-                </div>
-              </button>
-              );
-            })}
+    <div className="page pl">
+      <div className="band">
+        <div className="band-inner">
+          <h1 className="band-title">Players</h1>
+          <p className="band-lede">
+            Career arcs, peak seasons and the offense and defense behind every REIGN score,
+            for {allNames.length ? allNames.length.toLocaleString() : '3,600'} players since 1946.
+          </p>
+          <div className="pl-search-area">
+            <input className="field pl-search" type="search" placeholder="Find a player by name" aria-label="Find a player by name"
+              value={search} onChange={e => setSearch(e.target.value)} autoComplete="off" />
+            {search.trim() && (
+              searchResults.length > 0 ? (
+                <ul className="pl-results">
+                  {searchResults.map(name => (
+                    <li key={name}><button onClick={() => { setSelected(name); setSearch(''); }}>{name}</button></li>
+                  ))}
+                </ul>
+              ) : <p className="pl-noresult">No player matches “{search}”. Check the spelling.</p>
+            )}
           </div>
         </div>
+      </div>
+
+      <div className="wrap">
+        <section className="section">
+          <div className="section-head">
+            <h2 className="h2">Start with these</h2>
+            <p className="note">Rank is by best single regular season. The line traces REIGN across the career.</p>
+          </div>
+          <ul className="pl-grid">
+            {featuredData.map(c => (
+              <li key={c.name}>
+                <button className="pl-item" onClick={() => setSelected(c.name)}>
+                  <span className="pl-item-rank num">{c.rank}</span>
+                  <PlayerCrest name={c.name} team={c.peakTeam} size={30} />
+                  <span className="pl-item-id">
+                    <strong>{c.name}</strong>
+                    <span className="pl-item-meta">{c.teams?.slice(0, 3).join(', ')}, {c.ys}–{String(c.ye + 1).slice(-2)}</span>
+                  </span>
+                  <Sparkline values={c._spark} w={84} h={30} />
+                  <span className="pl-item-peak">
+                    <b className="num">{formatReign(c.rp)}</b>
+                    <span>peak</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );
@@ -218,114 +206,200 @@ function PlayerProfile({ name, seasons, onBack, onCompare }) {
     const defense = pctile(src.reign_def, 'reign_def');
 
     const categories = [
-      { label: 'Scoring', value: scoring, raw: fS(src.pts) + ' PPG' },
+      { label: 'Scoring', value: scoring, raw: fS(src.pts) + ' points' },
       { label: 'Efficiency', value: efficiency, raw: fP(tsp) + '% TS' },
-      { label: 'Playmaking', value: playmaking, raw: fS(src.ast) + ' APG' },
-      { label: 'Rebounding', value: rebounding, raw: fS(src.reb) + ' RPG' },
-      { label: 'Defense', value: defense, raw: (src.reign_def >= 0 ? '+' : '') + src.reign_def?.toFixed?.(1) + ' DEF' },
+      { label: 'Playmaking', value: playmaking, raw: fS(src.ast) + ' assists' },
+      { label: 'Rebounding', value: rebounding, raw: fS(src.reb) + ' rebounds' },
+      { label: 'Defense', value: defense, raw: (src.reign_def >= 0 ? '+' : '') + src.reign_def?.toFixed?.(1) + ' defense' },
     ];
 
     return categories;
   }, [allRS, peak, rs, radarMode]);
 
-  if (!rs.length) return <div className="pl"><div className="pl-wrap"><p>No data for {name}</p></div></div>;
+  if (!rs.length) {
+    return (
+      <div className="page pl">
+        <div className="band"><div className="band-inner">
+          <h1 className="band-title">{name}</h1>
+          <p className="band-lede">There are no regular seasons on record for this name.</p>
+          <div className="band-tools"><button className="btn ghost" onClick={onBack}>All players</button></div>
+        </div></div>
+      </div>
+    );
+  }
+
+  const honors = playerAwards ? [
+    [playerAwards.mvp, 'MVP'], [playerAwards.fmvp, 'Finals MVP'], [playerAwards.dpoy, 'Defensive Player of the Year'],
+    [playerAwards.roy > 0 ? 1 : 0, 'Rookie of the Year'], [playerAwards.all_nba_total, 'All-NBA'],
+    [playerAwards.all_def_total, 'All-Defensive'], [playerAwards.all_star, 'All-Star'],
+  ].filter(([n]) => n > 0) : [];
+  const isClutch = tableMode.includes('clutch');
+  const isPO = tableMode.includes('po');
 
   return (
-    <div className="pl">
-      <div className="pl-wrap">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <button className="prof-back" onClick={onBack}>← All Players</button>
-          {onCompare && (
-            <button className="prof-compare-btn" onClick={() => onCompare(name)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M16 3h5v5M8 3H3v5M16 21h5v-5M8 21H3v-5"/></svg>
-              Compare
-            </button>
-          )}
-        </div>
-        <div className="prof-hero">
-          <div className="prof-info">
-            <PlayerCrest name={name} team={peak.team} off={peak.reign_off} def={peak.reign_def} peak={peak.reign} size={60} className="prof-crest" />
+    <div className="page pl">
+      <div className="band">
+        <div className="band-inner">
+          <div className="prof-top">
+            <button className="btn ghost" onClick={onBack}>All players</button>
+            {onCompare && <button className="btn" onClick={() => onCompare(name)}>Compare with another player</button>}
+          </div>
+          <div className="prof-id">
+            <PlayerCrest name={name} team={peak.team} size={72} className="prof-crest" />
             <div className="prof-idtext">
-              <h1 className="prof-name">{name}</h1>
-              <div className="prof-meta">
-                {teams.join(' · ')} · {years} · {rs.length} RS{po.length > 0 && ` + ${po.length} PO`} seasons
-                <span className="prof-eras">{eras.map(e => <EraBadge key={e} era={e} size={20} />)}</span>
-              </div>
+              <h1 className="band-title prof-name">{name}</h1>
+              <p className="prof-meta">
+                <span>{teams.join(', ')}</span>
+                <span className="num">{years}</span>
+                <span>{rs.length} regular {rs.length === 1 ? 'season' : 'seasons'}{po.length > 0 && `, ${po.length} playoff ${po.length === 1 ? 'run' : 'runs'}`}</span>
+                <span>{eras.join(' and ')} {eras.length === 1 ? 'era' : 'eras'}</span>
+              </p>
             </div>
           </div>
-          <div className="prof-stats">
-            <div className="prof-stat hero-stat">
-              <span className="ps-val ps-reign">{formatReign(peak.reign)}</span>
-              <span className="ps-label">Peak REIGN</span>
-              <span className="ps-sub">{peak.year}-{String(peak.year+1).slice(-2)}</span>
+          <dl className="prof-stats">
+            <div className="prof-stat lead">
+              <dd className="num">{formatReign(peak.reign)}</dd>
+              <dt>Peak REIGN, {yl(peak.year)}</dt>
             </div>
-            <div className="prof-stat"><span className="ps-val ps-off">{formatReign(peak.reign_off)}</span><span className="ps-label">Peak OFF</span></div>
-            <div className="prof-stat"><span className="ps-val ps-def">{formatReign(peak.reign_def)}</span><span className="ps-label">Peak DEF</span></div>
-            <div className="prof-stat"><span className="ps-val ps-avg">{formatReign(avgReign)}</span><span className="ps-label">Career Avg</span></div>
-            {peakPO && <div className="prof-stat"><span className="ps-val ps-po">{formatReign(peakPO.reign)}</span><span className="ps-label">Peak PO</span><span className="ps-sub">{peakPO.year}-{String(peakPO.year+1).slice(-2)}</span></div>}
+            <div className="prof-stat off"><dd className="num">{formatReign(peak.reign_off)}</dd><dt>Offense that season</dt></div>
+            <div className="prof-stat def"><dd className="num">{formatReign(peak.reign_def)}</dd><dt>Defense that season</dt></div>
+            <div className="prof-stat"><dd className="num">{formatReign(avgReign)}</dd><dt>Career average</dt></div>
+            {peakPO && <div className="prof-stat"><dd className="num">{formatReign(peakPO.reign)}</dd><dt>Playoff peak, {yl(peakPO.year)}</dt></div>}
+          </dl>
+        </div>
+      </div>
+
+      <div className="wrap">
+        <section className="section">
+          <div className="section-head">
+            <h2 className="h2">Career</h2>
+            <p className="note">
+              Each bar is a regular season: <span className="key off" />offense and <span className="key def" />defense stack to the REIGN score above it.
+              Anything below the line counted against the player. <span className="key gold" />marks the peak.
+            </p>
           </div>
-        </div>
+          <CareerChart rs={rs} peak={peak} />
+        </section>
 
-        <div className="prof-skyline-wrap">
-          <CareerSkyline name={name} seasons={rs.map(r => ({ year: r.year, reign: r.reign, team: r.team }))} />
-          <span className="prof-skyline-cap">Career Skyline · each tower a season, height = REIGN, color = team</span>
-        </div>
-
-        {/* Honors — compact reference-style strip */}
-        {(() => {
-          if (!playerAwards) return null;
-          const honors = [
-            [playerAwards.mvp, 'MVP'], [playerAwards.fmvp, 'Finals MVP'], [playerAwards.dpoy, 'DPOY'],
-            [playerAwards.roy > 0 ? 1 : 0, 'ROY'], [playerAwards.all_nba_total, 'All-NBA'],
-            [playerAwards.all_def_total, 'All-Def'], [playerAwards.all_star, 'All-Star'],
-          ].filter(([n]) => n > 0);
-          if (!honors.length) return null;
-          return (
-            <div className="prof-honors">
-              <span className="prof-honors-label">Honors</span>
-              {honors.map(([n, label]) => (
-                <span className="prof-honor" key={label}><b>{n}×</b> {label}</span>
-              ))}
-              {playerAwards.mvp_share_peak > 0 && (
-                <span className="prof-honor prof-honor-sub"><b>{playerAwards.mvp_share_peak.toFixed(3)}</b> peak MVP share</span>
-              )}
-            </div>
-          );
-        })()}
-
-        {/* Skill Profile Radar */}
-        {radarData && (
-          <div className="prof-section">
-            <div className="prof-section-header">
-              <h2 className="prof-section-title">Skill Profile</h2>
-              <div className="st-toggle">
-                <button className={`st-btn${radarMode==='peak'?' on':''}`} onClick={()=>setRadarMode('peak')}>Peak Season</button>
-                <button className={`st-btn${radarMode==='career'?' on':''}`} onClick={()=>setRadarMode('career')}>Career Avg</button>
-              </div>
-            </div>
-            <PercentileBars data={radarData} />
+        {(radarData || honors.length > 0) && (
+          <div className={`prof-two${honors.length ? '' : ' solo'}`}>
+            {radarData && (
+              <section className="section">
+                <div className="section-head">
+                  <h2 className="h2">Skills</h2>
+                  <div className="tools">
+                    <div className="seg" role="group" aria-label="Skill profile basis">
+                      <button aria-pressed={radarMode === 'peak'} onClick={() => setRadarMode('peak')}>Peak season</button>
+                      <button aria-pressed={radarMode === 'career'} onClick={() => setRadarMode('career')}>Career average</button>
+                    </div>
+                  </div>
+                </div>
+                <PercentileBars data={radarData} />
+              </section>
+            )}
+            {honors.length > 0 && (
+              <section className="section">
+                <div className="section-head"><h2 className="h2">Honors</h2></div>
+                <ul className="prof-honors">
+                  {honors.map(([n, label]) => (
+                    <li key={label}><b className="num">{n}</b><span>{label}</span></li>
+                  ))}
+                  {playerAwards.mvp_share_peak > 0 && (
+                    <li className="quiet"><b className="num">{playerAwards.mvp_share_peak.toFixed(3)}</b><span>Best MVP vote share</span></li>
+                  )}
+                </ul>
+              </section>
+            )}
           </div>
         )}
 
-        <div className="prof-section">
-          <div className="prof-section-header">
-            <h2 className="prof-section-title">Season Log</h2>
-          </div>
-          <div className="st-toggles">
-            <div className="st-toggle">
-              <button className={`st-btn${tableMode==='rs'||tableMode==='rs-clutch'?' on':''}`} onClick={()=>setTableMode(tableMode.includes('clutch')?'rs-clutch':'rs')}>Regular Season</button>
-              {po.length > 0 && <button className={`st-btn${tableMode==='po'||tableMode==='po-clutch'?' on':''}`} onClick={()=>setTableMode(tableMode.includes('clutch')?'po-clutch':'po')}>Playoffs</button>}
+        <section className="section">
+          <div className="section-head">
+            <h2 className="h2">Season log</h2>
+            <div className="tools">
+              <div className="seg" role="group" aria-label="Season type">
+                <button aria-pressed={!isPO} onClick={() => setTableMode(isClutch ? 'rs-clutch' : 'rs')}>Regular season</button>
+                {po.length > 0 && <button aria-pressed={isPO} onClick={() => setTableMode(isClutch ? 'po-clutch' : 'po')}>Playoffs</button>}
+              </div>
+              {rs.some(r => r.clutch_pm != null) && (
+                <div className="seg" role="group" aria-label="Stats shown">
+                  <button aria-pressed={!isClutch} onClick={() => setTableMode(isPO ? 'po' : 'rs')}>All game</button>
+                  <button aria-pressed={isClutch} onClick={() => setTableMode(isPO ? 'po-clutch' : 'rs-clutch')}>Clutch</button>
+                </div>
+              )}
             </div>
-            <div className="st-toggle">
-              <button className={`st-btn${!tableMode.includes('clutch')?' on':''}`} onClick={()=>setTableMode(tableMode.includes('po')?'po':'rs')}>Standard Stats</button>
-              {rs.some(r=>r.clutch_pm!=null) && <button className={`st-btn${tableMode.includes('clutch')?' on':''}`} onClick={()=>setTableMode(tableMode.includes('po')?'po-clutch':'rs-clutch')}>Clutch Stats</button>}
-            </div>
           </div>
-          {tableMode === 'rs-clutch' || tableMode === 'po-clutch' ? (
-            <ClutchTable rows={tableMode === 'po-clutch' ? po : rs} isPO={tableMode === 'po-clutch'} />
-          ) : (
-            <SeasonLog rs={rs} po={po} isPO={tableMode === 'po'} />
-          )}
+          {isClutch
+            ? <ClutchTable rows={isPO ? po : rs} isPO={isPO} />
+            : <SeasonLog rs={rs} po={po} isPO={isPO} />}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+// Text colour that stays readable on a team colour.
+function onColor(c) {
+  if (!/^#[0-9a-f]{6}$/i.test(c)) return '#ffffff';
+  const n = parseInt(c.slice(1), 16);
+  const l = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? '#000000' : '#ffffff';
+}
+
+// Career chart: one column per regular season. Positive offense and defense
+// stack upward from the zero line; a negative component hangs below it. The
+// strip underneath shows which club each run of seasons was with.
+function CareerChart({ rs, peak }) {
+  const cols = rs.map(r => {
+    const o = r.reign_off || 0, d = r.reign_def || 0;
+    return { r, o, d, pos: Math.max(o, 0) + Math.max(d, 0), neg: Math.max(-o, 0) + Math.max(-d, 0) };
+  });
+  const maxPos = Math.max(...cols.map(c => c.pos), 1);
+  const maxNeg = Math.max(...cols.map(c => c.neg), 0);
+  const H = 220;
+  const px = v => (v / maxPos) * H;
+  const negH = Math.ceil(px(maxNeg));
+  const runs = [];
+  rs.forEach(r => {
+    const last = runs[runs.length - 1];
+    if (last && last.team === r.team) last.n++;
+    else runs.push({ team: r.team, n: 1, from: r.year });
+  });
+  return (
+    <div className="cc-scroll" tabIndex={0} role="group" aria-label="Career chart, one bar per regular season">
+      <div className="cc" style={{ minWidth: rs.length * 28 }}>
+        <div className="cc-cols">
+          {cols.map(({ r, o, d, pos }) => {
+            const isPeak = r === peak;
+            return (
+              <div className={`cc-col${isPeak ? ' peak' : ''}`} key={r.year}
+                title={`${yl(r.year)} ${r.team}: ${formatReign(r.reign)} REIGN, ${formatReign(o)} offense, ${formatReign(d)} defense`}>
+                <div className="cc-pos" style={{ height: H + 34 }}>
+                  <span className="cc-val num">{r.reign.toFixed(1)}</span>
+                  {isPeak && <span className="cc-cap" />}
+                  {d > 0 && <span className="cc-bar def" style={{ height: px(d) }} />}
+                  {o > 0 && <span className="cc-bar off" style={{ height: px(o) }} />}
+                  {pos === 0 && <span className="cc-bar none" />}
+                </div>
+                <div className="cc-neg" style={{ height: negH }}>
+                  {o < 0 && <span className="cc-bar off" style={{ height: px(-o) }} />}
+                  {d < 0 && <span className="cc-bar def" style={{ height: px(-d) }} />}
+                </div>
+                <span className="cc-yr num">’{String(r.year + 1).slice(-2)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="cc-teams">
+          {runs.map(t => {
+            const { primary, accent } = teamPalette(t.team);
+            return (
+              <span key={t.from} className="cc-team" title={t.team}
+                style={{ flexGrow: t.n, flexBasis: 0, background: primary, color: onColor(primary), borderTopColor: accent }}>
+                {t.team}
+              </span>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -338,8 +412,10 @@ function ClutchTable({ rows, isPO }) {
   const filtered = isPO
     ? rows.filter(r => r.po_clutch_pm != null).sort((a,b) => a.year - b.year)
     : rows.filter(r => r.clutch_pm != null).sort((a,b) => a.year - b.year);
-  
-  if (!filtered.length) return <p style={{color:'#8789C0',padding:'16px 0'}}>No clutch data available for this view</p>;
+
+  if (!filtered.length) {
+    return <p className="note">No clutch numbers for {isPO ? 'the playoffs' : 'the regular season'}. Play-by-play clutch data starts in 1996-97.</p>;
+  }
 
   const g = (r, field) => isPO ? r[`po_clutch_${field}`] : r[`clutch_${field}`];
   const handleSort = (key) => { if (sortKey===key) setSortDir(d=>d==='desc'?'asc':'desc'); else { setSortKey(key); setSortDir('desc'); } };
@@ -351,68 +427,67 @@ function ClutchTable({ rows, isPO }) {
     const cmp = (typeof av === 'string' || typeof bv === 'string') ? String(av).localeCompare(String(bv)) : av - bv;
     return sortDir === 'desc' ? -cmp : cmp;
   }) : filtered;
-  const SH = ({label,k,cls}) => <th className={cls||''} onClick={()=>handleSort(k)} style={{cursor:'pointer',userSelect:'none'}}>{label}{sortKey===k?(sortDir==='desc'?' ▼':' ▲'):''}</th>;
+  const th = (label, k, cls = 'r') => sortTh(label, k, cls, sortKey, sortDir, handleSort);
+  const pct = (v, d = 1) => (v != null ? (v * 100).toFixed(d) : '—');
 
   return (
-    <div className="st-scroll"><table className="st">
-      <thead><tr>
-        <SH label="Season" k="year" /><SH label="Team" k="team" />
-        <SH label="PPG" k="pts" cls="st-r" /><SH label="+/−" k="pm" cls="st-r" />
-        <SH label="RPG" k="reb" cls="st-r" /><SH label="APG" k="ast" cls="st-r" />
-        <SH label="SPG" k="stl" cls="st-r" /><SH label="BPG" k="blk" cls="st-r" />
-        <SH label="FG%" k="fgp" cls="st-r" /><SH label="3P%" k="fg3p" cls="st-r" /><SH label="FT%" k="ftp" cls="st-r" />
-        <SH label="TS%" k="ts" cls="st-r" /><th className="st-r st-lg">Lg Avg</th><SH label="Rel TS%" k="ts_vs_lg" cls="st-r st-clutch-diff" />
-        <SH label="W%" k="wpct" cls="st-r" /><SH label="GP" k="gp" cls="st-r" />
-      </tr></thead>
-      <tbody>{sorted.map((r, i) => {
-        const pm = g(r,'pm');
-        const pts = g(r,'pts');
-        const ts = g(r,'ts');
-        const lgTs = g(r,'lg_ts');
-        const vLg = g(r,'ts_vs_lg');
-        const wpct = g(r,'wpct');
-        const gp = g(r,'gp');
-        const ast = g(r,'ast');
-        const reb = g(r,'reb');
-        const stl = g(r,'stl');
-        const blk = g(r,'blk');
-        const fgp = g(r,'fgp');
-        const fg3p = g(r,'fg3p');
-        const ftp = g(r,'ftp');
-        return (
-          <tr key={i} className="st-row">
-            <td className="st-yr">{r.year}-{String(r.year+1).slice(-2)}</td>
-            <td className="st-tm">{r.team}</td>
-            <td className="st-r">{fS(pts)}</td>
-            <ClutchPMCell v={pm} />
-            <td className="st-r">{fS(reb)}</td>
-            <td className="st-r">{fS(ast)}</td>
-            <td className="st-r">{fS(stl)}</td>
-            <td className="st-r">{fS(blk)}</td>
-            <td className="st-r">{fgp != null ? (fgp * 100).toFixed(1) : '—'}</td>
-            <td className="st-r">{fg3p != null ? (fg3p * 100).toFixed(1) : '—'}</td>
-            <td className="st-r">{ftp != null ? (ftp * 100).toFixed(1) : '—'}</td>
-            <td className="st-r">{ts != null ? (ts * 100).toFixed(0) + '%' : '—'}</td>
-            <td className="st-r st-lg-val">{lgTs != null ? lgTs.toFixed(0) + '%' : '—'}</td>
-            <TsDiffCell v={vLg != null ? vLg.toFixed(0) : null} />
-            <td className="st-r">{wpct != null ? (wpct * 100).toFixed(0) + '%' : '—'}</td>
-            <td className="st-r">{gp ?? '—'}</td>
-          </tr>
-        );
-      })}</tbody>
-    </table></div>
+    <>
+      <p className="note sl-note">Clutch is the last five minutes of games within five points. Figures are per game.</p>
+      <div className="tbl-scroll"><table className="tbl sl">
+        <thead><tr>
+          {th('Season', 'year', 'sl-yr')}{th('Team', 'team', '')}
+          {th('Pts', 'pts')}{th('+/−', 'pm')}{th('Reb', 'reb')}{th('Ast', 'ast')}{th('Stl', 'stl')}{th('Blk', 'blk')}
+          {th('FG%', 'fgp')}{th('3P%', 'fg3p')}{th('FT%', 'ftp')}
+          {th('TS%', 'ts')}<th className="r">League TS%</th>{th('TS% vs league', 'ts_vs_lg')}
+          {th('Win %', 'wpct')}{th('Games', 'gp')}
+        </tr></thead>
+        <tbody>{sorted.map(r => {
+          const pm = g(r,'pm'), ts = g(r,'ts'), lgTs = g(r,'lg_ts'), vLg = g(r,'ts_vs_lg'), wpct = g(r,'wpct');
+          return (
+            <tr key={r.year}>
+              <td className="sl-yr num">{yl(r.year)}</td>
+              <td>{r.team}</td>
+              <td className="r">{fS(g(r,'pts'))}</td>
+              {pm == null ? <td className="r dash">—</td> : <td className="heat" style={heatStyle(clutchBg(pm))}>{signed(pm)}</td>}
+              <td className="r">{fS(g(r,'reb'))}</td>
+              <td className="r">{fS(g(r,'ast'))}</td>
+              <td className="r">{fS(g(r,'stl'))}</td>
+              <td className="r">{fS(g(r,'blk'))}</td>
+              <td className="r">{pct(g(r,'fgp'))}</td>
+              <td className="r">{pct(g(r,'fg3p'))}</td>
+              <td className="r">{pct(g(r,'ftp'))}</td>
+              <td className="r">{ts != null ? pct(ts, 0) + '%' : '—'}</td>
+              <td className="r sl-quiet">{lgTs != null ? lgTs.toFixed(0) + '%' : '—'}</td>
+              {vLg == null ? <td className="r dash">—</td> : <td className="heat" style={heatStyle(relTsBg(vLg))}>{signed(vLg, 0)}</td>}
+              <td className="r">{wpct != null ? pct(wpct, 0) + '%' : '—'}</td>
+              <td className="r">{g(r,'gp') ?? '—'}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table></div>
+    </>
   );
 }
 
-function ClutchPMCell({ v }) {
-  if (v == null) return <td className="st-r">—</td>;
-  const bg = clutchBg(v);
-  const color = textColor(bg);
-  return <td className="st-r" style={{background: bg, color, fontWeight: 900}}>{v >= 0 ? '+' : ''}{Number(v).toFixed(1)}</td>;
+// Sortable header cell: a real button inside the th, with aria-sort.
+function sortTh(label, k, cls, sortKey, sortDir, onSort) {
+  const active = sortKey === k;
+  return (
+    <th key={k} className={`sortable ${cls}`} aria-sort={active ? (sortDir === 'desc' ? 'descending' : 'ascending') : undefined}>
+      <button className="sort" onClick={() => onSort(k)}>
+        {label}<span className="sort-arrow" aria-hidden="true">{sortDir === 'desc' ? '▼' : '▲'}</span>
+      </button>
+    </th>
+  );
 }
 
-// Combined "Season Log": RS + PO REIGN/OFF/DEF heat cells at a glance, plus the
-// box scores for the toggled type (RS or PO).
+function heatCell(v, fn, cls = '') {
+  if (v == null) return <td className={`r dash ${cls}`}>—</td>;
+  return <td className={`heat ${cls}`} style={heatStyle(fn(v))}>{signed(v)}</td>;
+}
+
+// Season log: regular-season and playoff REIGN / offense / defense as heat
+// cells side by side, then the box score for whichever type is selected.
 function SeasonLog({ rs, po, isPO }) {
   const [sortKey, setSortKey] = useState('year');
   const [sortDir, setSortDir] = useState('asc');
@@ -437,52 +512,52 @@ function SeasonLog({ rs, po, isPO }) {
     if (sortKey === k) setSortDir(d => (d === 'asc' ? 'desc' : 'asc'));
     else { setSortKey(k); setSortDir(k === 'year' ? 'asc' : 'desc'); }
   };
-  const th = (label, k, cls) => (
-    <th className={cls || ''} onClick={() => handleSort(k)} style={{ cursor: 'pointer', userSelect: 'none' }} title={`Sort by ${label}`}>
-      {label}{sortKey === k ? (sortDir === 'desc' ? ' ▼' : ' ▲') : ''}
-    </th>
-  );
+  const th = (label, k, cls = 'r') => sortTh(label, k, cls, sortKey, sortDir, handleSort);
   const hasPreTracking = Math.min(...allYears) < 1973;
   const hasPioneer = rs.some(r => r.era === 'Pioneer');
-  const Heat = ({ v, fn }) => {
-    if (v == null) return <td className="st-r sl-heat sl-na">—</td>;
-    const bg = fn(v);
-    return <td className="st-r sl-heat" style={{ background: bg, color: textColor(bg) }}>{v >= 0 ? '+' : ''}{v.toFixed(1)}</td>;
-  };
+  const hasPO = po.length > 0;
+  const na = why => <span className="dash" title={why}>—</span>;
   return (
     <>
-      <p className="sl-caption">Colored cells = REIGN / OFF / DEF for <b>RS</b> and <b>PO</b> at a glance · box scores show <b>{isPO ? 'Playoffs' : 'Regular Season'}</b></p>
-      {hasPreTracking && (
-        <p className="sl-caption" style={{ color: '#b0b4d0' }}>
-          ⚠ The NBA didn't record steals or blocks until 1973-74 — earlier seasons show “—”, not zero.
-          {hasPioneer && <> Pioneer-era (1946-62) DEF has no individual defensive stats behind it; it uses a role-relative floor (see Methodology).</>}
-        </p>
-      )}
-      <div className="st-scroll"><table className="st">
-        <thead><tr>
-          {th('Season', 'year')}<th>Era</th>
-          {th('RS R', 'rsR', 'st-r sl-grp-rs')}{th('RS O', 'rsO', 'st-r sl-grp-rs')}{th('RS D', 'rsD', 'st-r sl-grp-rs')}
-          {th('PO R', 'poR', 'st-r sl-grp-po')}{th('PO O', 'poO', 'st-r sl-grp-po')}{th('PO D', 'poD', 'st-r sl-grp-po')}
-          {th('PPG', 'pts', 'st-r')}{th('RPG', 'reb', 'st-r')}{th('APG', 'ast', 'st-r')}{th('SPG', 'stl', 'st-r')}{th('BPG', 'blk', 'st-r')}
-          {th('FG%', 'fgp', 'st-r')}{th('3P%', 'fg3p', 'st-r')}{th('TS%', 'tsp', 'st-r')}{th('GP', 'gp', 'st-r')}
-        </tr></thead>
+      <p className="note sl-note">
+        REIGN, offense and defense are shown for the regular season{hasPO && ' and the playoffs'} side by side.
+        The box score is for {isPO ? 'the playoffs' : 'the regular season'}.
+        {hasPreTracking && ' The NBA did not record steals or blocks until 1973-74, so earlier seasons show a dash, not a zero.'}
+        {hasPioneer && ' Pioneer-era defense (1946–62) has no individual defensive stats behind it and uses a role-based floor, explained under Method.'}
+      </p>
+      <div className="tbl-scroll"><table className="tbl sl">
+        <thead>
+          <tr className="sl-groups">
+            <th colSpan={2} />
+            <th colSpan={3} className="sl-group">Regular season</th>
+            {hasPO && <th colSpan={3} className="sl-group">Playoffs</th>}
+            <th colSpan={9} className="sl-group box">Box score, {isPO ? 'playoffs' : 'regular season'}</th>
+          </tr>
+          <tr>
+            {th('Season', 'year', 'sl-yr')}<th>Era</th>
+            {th('REIGN', 'rsR')}{th('Off', 'rsO')}{th('Def', 'rsD')}
+            {hasPO && th('REIGN', 'poR')}{hasPO && th('Off', 'poO')}{hasPO && th('Def', 'poD')}
+            {th('Pts', 'pts', 'r sl-gap')}{th('Reb', 'reb')}{th('Ast', 'ast')}{th('Stl', 'stl')}{th('Blk', 'blk')}
+            {th('FG%', 'fgp')}{th('3P%', 'fg3p')}{th('TS%', 'tsp')}{th('Games', 'gp')}
+          </tr>
+        </thead>
         <tbody>{years.map(y => {
           const r = rsByYr[y], p = poByYr[y], a = isPO ? p : r, era = (r || p)?.era || '';
           return (
-            <tr key={y} className="st-row">
-              <td className="st-yr">{y}-{String(y + 1).slice(-2)}</td>
-              <td><EraBadge era={era} size={18} /></td>
-              <Heat v={r?.reign} fn={reignBg} /><Heat v={r?.reign_off} fn={offBg} /><Heat v={r?.reign_def} fn={defBg} />
-              <Heat v={p?.reign} fn={reignBg} /><Heat v={p?.reign_off} fn={offBg} /><Heat v={p?.reign_def} fn={defBg} />
-              <td className="st-r">{fS(a?.pts)}</td>
-              <td className="st-r" title={y < 1950 ? 'Rebounds not tracked until 1950-51' : undefined}>{y < 1950 ? '—' : fS(a?.reb)}</td>
-              <td className="st-r">{fS(a?.ast)}</td>
-              <td className="st-r" title={y < 1973 ? 'Steals not tracked until 1973-74' : undefined}>{y < 1973 ? '—' : fS(a?.stl)}</td>
-              <td className="st-r" title={y < 1973 ? 'Blocks not tracked until 1973-74' : undefined}>{y < 1973 ? '—' : fS(a?.blk)}</td>
-              <td className="st-r">{fP(a?.fgp)}</td>
-              <td className="st-r" title={y < 1979 ? 'No 3-point line until 1979-80' : undefined}>{y < 1979 ? '—' : fP(a?.fg3p)}</td>
-              <td className="st-r">{fP(a?.tsp)}</td>
-              <td className="st-r">{a?.gp ?? '—'}</td>
+            <tr key={y}>
+              <td className="sl-yr num">{yl(y)}</td>
+              <td><EraBadge era={era} /></td>
+              {heatCell(r?.reign, reignBg, 'sl-main')}{heatCell(r?.reign_off, offBg)}{heatCell(r?.reign_def, defBg)}
+              {hasPO && heatCell(p?.reign, reignBg, 'sl-main sl-po')}{hasPO && heatCell(p?.reign_off, offBg)}{hasPO && heatCell(p?.reign_def, defBg)}
+              <td className="r sl-gap">{fS(a?.pts)}</td>
+              <td className="r">{y < 1950 ? na('Rebounds were not recorded until 1950-51') : fS(a?.reb)}</td>
+              <td className="r">{fS(a?.ast)}</td>
+              <td className="r">{y < 1973 ? na('Steals were not recorded until 1973-74') : fS(a?.stl)}</td>
+              <td className="r">{y < 1973 ? na('Blocks were not recorded until 1973-74') : fS(a?.blk)}</td>
+              <td className="r sl-quiet">{fP(a?.fgp)}</td>
+              <td className="r sl-quiet">{y < 1979 ? na('There was no 3-point line until 1979-80') : fP(a?.fg3p)}</td>
+              <td className="r sl-quiet">{fP(a?.tsp)}</td>
+              <td className="r">{a?.gp ?? '—'}</td>
             </tr>
           );
         })}</tbody>

@@ -1,114 +1,69 @@
-.eras { min-height: calc(100vh - var(--nav-height)); background: var(--bg); }
-.eras-wrap { max-width: var(--max-width); margin: 0 auto; padding: 0 var(--pad) 60px; }
-
-/* ═══ HEADER ═══ */
-.eras-header { padding: 32px 0 18px; border-bottom: 1px solid var(--line); }
-.eras-title { font-family: var(--font-display); font-size: 3rem; font-weight: 800; color: var(--ink); letter-spacing: -1px; }
-.eras-desc { font-size: 0.95rem; color: var(--muted); margin-top: 6px; font-weight: 600; }
-
-/* ═══ ERA TIMELINE CARDS (Viz era-card style) ═══ */
-.era-timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 28px 0 16px; }
-
-.era-card {
-  position: relative; overflow: hidden;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-  padding: 18px 16px 14px; cursor: pointer; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
-  text-align: left; font-family: var(--font-body); display: flex; flex-direction: column; gap: 10px;
+/* ── Era strip: four columns, each as wide as its era is long ── */
+.er-strip { display: flex; margin-top: 40px; border-bottom: 2px solid var(--ink); }
+.er-col {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  text-align: left; background: var(--paper); color: var(--ink); border: 0; border-top: 10px solid var(--era);
+  border-left: 1px solid var(--line); padding: 14px 16px 18px;
 }
-.era-card::before {
-  content: ''; position: absolute; top: -45%; right: -35%; width: 75%; height: 90%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--ec) 55%, transparent), transparent 68%);
-  opacity: 0.4; pointer-events: none;
-}
-.era-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--ec) 55%, transparent); box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--ec) 45%, transparent); }
-.era-card-active { border-color: var(--ec); box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--ec) 55%, transparent); transform: translateY(-3px); }
+.er-col:first-child { border-left: 0; padding-left: 0; }
+.er-col:first-child[aria-pressed="true"] { padding-left: 16px; }
+.er-col:hover { background: var(--wash); }
+.er-col[aria-pressed="true"] { background: var(--black); color: var(--on-black); }
+.er-col:focus-visible { outline-offset: -3px; }
+.er-col-years { font-size: 0.8125rem; color: var(--muted); }
+.er-col-name { font-size: clamp(1.75rem, 3.4vw, 2.75rem); font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; line-height: 0.95; }
+.er-col-tag { font-size: 0.875rem; color: var(--ink-2); }
+.er-col[aria-pressed="true"] .er-col-years { color: var(--on-black-muted); }
+.er-col[aria-pressed="true"] .er-col-tag { color: var(--on-black-2); }
+.er-col-best { display: flex; align-items: center; gap: 10px; margin-top: 14px; min-width: 0; max-width: 100%; }
+.er-col-score { background: var(--gold); color: var(--black); font-weight: 800; font-size: 1.125rem; padding: 3px 7px; flex: none; }
+.er-col-who { font-size: 0.8125rem; line-height: 1.3; font-weight: 600; min-width: 0; }
+.er-col-who .num { font-weight: 400; color: var(--muted); }
+.er-col[aria-pressed="true"] .er-col-who .num { color: var(--on-black-muted); }
+.er-strip-note { margin-top: 10px; }
 
-.era-card-badge {
-  width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-size: 1.1rem; font-weight: 900; color: #08090A; position: relative; z-index: 1;
-}
-.era-card-info { position: relative; z-index: 1; }
-.era-card-name { font-family: var(--font-display); font-size: 1.3rem; font-weight: 900; line-height: 1.1; }
-.era-card-years { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
-.era-card-tagline { font-size: 0.85rem; font-weight: 700; color: var(--faint); font-style: italic; margin-top: 2px; }
-.era-card-stats { display: flex; gap: 12px; margin-top: 4px; position: relative; z-index: 1; }
-.era-card-stat { font-size: 0.75rem; font-weight: 800; color: var(--ink-2); }
-.era-card-stat strong { font-family: var(--font-mono); font-size: 0.88rem; }
+/* ── Selected era ── */
+.er-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 24px 56px; margin-top: 36px; padding-bottom: 8px; }
+.er-detail-desc { margin: 14px 0 12px; max-width: 58ch; font-size: 1rem; }
+.er-detail-top .h3 { margin-bottom: 8px; }
+.er-rank { width: 36px; color: var(--muted); font-weight: 600; }
+.er-top-name { font-weight: 700; }
+.er-top td.heat { width: 76px; }
 
-/* ═══ ERA DETAIL VIEW ═══ */
-.era-detail {
-  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line);
-  border-radius: 14px; padding: 28px 28px 24px; margin-top: 8px; animation: eraSlideIn 0.25s ease;
-}
-@keyframes eraSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+/* ── Era-by-era table ── */
+.er-comp th, .er-comp td { padding-top: 11px; padding-bottom: 11px; }
+.er-comp td.r { color: var(--ink-2); width: 17%; }
+.er-comp td.er-best { color: var(--ink); font-weight: 800; }
+.er-comp-label { font-weight: 600; }
+.er-comp th .era-tag { font-size: 0.75rem; color: var(--ink); }
 
-.era-detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 24px; flex-wrap: wrap; }
-.era-detail-title { font-family: var(--font-display); font-size: 2rem; font-weight: 900; letter-spacing: -0.5px; }
-.era-detail-desc { font-size: 1.05rem; color: var(--ink-2); font-weight: 600; line-height: 1.6; max-width: 640px; margin-top: 8px; }
+/* ── Small multiples ── */
+.er-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 56px; }
+.er-chart { min-width: 0; }
+.er-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 10px; }
+.er-chart-read { margin-left: auto; font-size: 0.8125rem; color: var(--ink-2); min-height: 1.25rem; }
+.er-chart-read b { color: var(--ink); margin-right: 6px; }
+.er-chart-plot { cursor: crosshair; touch-action: pan-y; }
+.er-chart-plot svg { display: block; max-width: 100%; }
 
-.era-detail-peak { text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 24px; min-width: 180px; }
-.era-peak-label { font-size: 0.65rem; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; }
-.era-peak-crest { display: block; margin: 0 auto 8px; }
-.era-peak-name { font-family: var(--font-display); font-size: 1.1rem; font-weight: 900; color: var(--ink); }
-.era-peak-reign { font-family: var(--font-mono); font-size: 2rem; font-weight: 900; line-height: 1.1; }
-.era-peak-year { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; color: var(--muted); }
-
-/* ═══ SECTIONS ═══ */
-.era-section { padding: 20px 0; }
-.era-section-title { font-family: var(--font-display); font-size: 1.3rem; font-weight: 900; color: var(--ink); margin-bottom: 14px; }
-
-/* ═══ TOP PLAYERS LIST ═══ */
-.era-top-players { display: flex; flex-direction: column; gap: 2px; }
-.era-tp-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 8px; transition: background 0.1s; font-variant-numeric: tabular-nums; }
-.era-tp-row:hover { background: rgba(255,255,255,0.03); }
-.era-tp-top3 { background: rgba(255,255,255,0.022); }
-.era-tp-rank { flex: 0 0 36px; font-family: var(--font-mono); font-size: 0.95rem; font-weight: 900; color: var(--faint); text-align: center; }
-.era-tp-name { flex: 1; font-size: 1.15rem; font-weight: 900; color: var(--ink); }
-.era-tp-year { flex: 0 0 70px; font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: var(--muted); }
-.era-tp-reign { flex: 0 0 70px; font-family: var(--font-mono); font-size: 1.2rem; font-weight: 900; text-align: right; }
-.era-tp-stats { flex: 0 0 140px; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--ink-2); text-align: right; }
-
-/* ═══ COMPARISON TABLE ═══ */
-.era-comp-table-wrap { overflow-x: auto; }
-.era-comp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.era-comp-table thead th { background: #0d0f13; padding: 14px 12px; text-align: center; border-bottom: 2px solid var(--mint); }
-.era-ct-header { font-size: 0.95rem; font-weight: 900; }
-.era-ct-years { display: block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; color: var(--faint); margin-top: 2px; }
-.era-ct-label { font-size: 0.92rem; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 12px 14px; text-align: left; white-space: nowrap; background: rgba(255,255,255,0.03); }
-.era-ct-val { text-align: center; padding: 12px; font-family: var(--font-mono); font-size: 1.25rem; font-weight: 900; color: var(--ink-2); border-bottom: 1px solid var(--line); }
-.era-ct-best { font-size: 1.2rem; }
-
-/* ═══ EVOLUTION CHARTS ═══ */
-.era-evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 16px; }
-.era-evo-chart { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 14px 12px; }
-.era-evo-label { font-family: var(--font-display); font-size: 1.15rem; font-weight: 900; color: var(--ink); margin-bottom: 8px; }
-.era-evo-chart svg { width: 100%; height: auto; }
-
-/* ═══ STAT BAR ═══ */
-.era-stat-bar-track { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
-.era-stat-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
-
-/* ═══ RESPONSIVE ═══ */
 @media (max-width: 900px) {
-  .eras-title { font-size: 2.2rem; }
-  .era-timeline { grid-template-columns: 1fr 1fr; }
-  .era-detail-header { flex-direction: column; }
-  .era-evo-grid { grid-template-columns: 1fr; }
-  .era-tp-stats { display: none; }
-  .era-tp-name { font-size: 0.9rem; }
+  .er-detail { grid-template-columns: 1fr; }
+  .er-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 540px) {
-  .era-timeline { grid-template-columns: 1fr; }
+@media (max-width: 720px) {
+  /* Too narrow for proportional columns: stack them, keeping the era colour as a spine. */
+  .er-strip { flex-direction: column; margin-top: 28px; }
+  .er-col, .er-col:first-child { border-top: 1px solid var(--line); border-left: 10px solid var(--era); padding: 12px 14px 14px; }
+  .er-col:first-child { border-top: 0; }
+  .er-col-name { font-size: 2rem; }
+  .er-col-best { margin-top: 8px; }
+  .er-col-who br { display: none; }
+  .er-col-who .num { margin-left: 8px; }
+  .er-comp th:first-child, .er-comp td:first-child { white-space: normal; line-height: 1.25; }
+  .er-comp td.r { width: auto; }
+  .er-comp { font-size: 0.875rem; }
+  .er-chart-read { flex-basis: 100%; margin-left: 0; }
+  .er-comp th, .er-comp td { padding-left: 4px; padding-right: 4px; }
+  .er-comp th .era-tag i { display: none; }
+  .er-top th:nth-child(n+5), .er-top td:nth-child(n+5) { display: none; }
 }
-
-/* ── Evolution chart: leaders + hover ── */
-.era-evo-sub { font-size: 0.9rem; color: var(--muted); font-weight: 600; margin: -6px 0 16px; max-width: 720px; line-height: 1.5; }
-.era-evo-sub b { color: var(--ink-2); font-weight: 800; }
-.era-evo-plot { position: relative; }
-.era-evo-tip {
-  position: absolute; z-index: 10; pointer-events: none;
-  background: rgba(8,9,10,0.97); border: 1px solid var(--line-2); border-radius: 8px;
-  padding: 7px 10px; display: flex; flex-direction: column; gap: 1px; box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-}
-.era-evo-tip b { font-size: 0.84rem; color: var(--ink); font-weight: 800; }
-.era-evo-tip span { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-2); font-weight: 700; }
