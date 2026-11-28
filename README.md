@@ -63,6 +63,16 @@ Two eras get special handling on defense: **Pioneer** has no individual defensiv
 
 ![Offense vs Defense](docs/figures/fig4_off_vs_def.png)
 
+## REIGN 3 (preview)
+
+A from-scratch rebuild on raw statistics only, with weights fitted to on-off impact and every score regenerable from committed inputs. It does not change the live site.
+
+```bash
+python3 scripts/reign3_compute.py --write --report docs/REIGN_3_REPORT.md
+```
+
+Results and validation: [`docs/REIGN_3_REPORT.md`](docs/REIGN_3_REPORT.md). Extra inputs (team ratings, MVP voting shares, on-off) are in `scripts/inputs/`, trimmed from the public [bball-reference-datasets](https://github.com/sumitrodatta/bball-reference-datasets) collection of Basketball-Reference data.
+
 ## Features
 
 - **Line of succession** — Landing chart of who held the top REIGN in each of 80 seasons
