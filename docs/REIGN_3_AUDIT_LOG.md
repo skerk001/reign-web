@@ -315,3 +315,11 @@ How much each shrinkage moves the players it is aimed at (average change in REIG
 | Top in steals, 1973-74 to 1989-90 | steals 0.75 to 0.85 | −0.69 |
 
 Blocks and steals were not recorded before 1973-74, so big men of the 1950s and 60s are touched only by the rebound factor.
+
+## After the audit: owner decision on the rebound factor before 1973-74
+
+The owner lowered rebound trust before 1973-74 from 0.80–0.90 to 0.70 (1950-51) rising to 0.80 (1972-73). From 1973-74 the factor is unchanged (0.90 rising to 1.0 at 1985-86). An owner decision, not an audit result.
+
+- Top rebounders of 1950-51 to 1972-73 now lose 0.37 on average against no shrinkage (was 0.22).
+- No cliff at the join: the same players' average change from 1972-73 to 1973-74 is +0.24, as before (normal range 1.11). From 1973-74 the engine uses the offensive and defensive split, so the factor's own step from 0.80 to 0.90 does not appear in scores.
+- The 99th-percentile range across decades narrows from 2.0 to 1.8 (1960s 18.6 → 18.4, 1950s 18.3 → 18.1).

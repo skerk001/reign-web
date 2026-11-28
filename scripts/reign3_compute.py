@@ -89,7 +89,9 @@ FIRST = {'reb': 1950, 'oreb': 1973, 'dreb': 1973, 'stl': 1973, 'blk': 1973, 'tov
 RELIABILITY = {
     'stl': {1973: .75, 1990: .85, 2001: 1.0},
     'blk': {1973: .75, 1990: .85, 2001: 1.0},
-    'reb': {1950: .80, 1973: .90, 1985: 1.0},
+    # Rebounds: 0.70 (1950-51) rising to 0.80 (1972-73) while only a total was
+    # kept; 0.90 from 1973-74, when the split was first recorded, to 1.0 by 1985-86.
+    'reb': {1950: .70, 1972: .80, 1973: .90, 1985: 1.0},
     # Assists: generous home scoring before play-by-play. 0.92 through
     # 1984-85, then a ramp to full trust at 1996-97 so no season sees a step.
     'ast': {1984: .92, 1996: 1.0},
