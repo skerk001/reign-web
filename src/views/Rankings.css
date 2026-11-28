@@ -8,6 +8,11 @@
   .rk-scroll { overflow: visible; }
   .rk-tbl th { position: sticky; top: 56px; z-index: 2; }
 }
+/* The preview adds two columns; below a wide desktop it scrolls sideways again. */
+@media (min-width: 1040px) and (max-width: 1399px) {
+  .rk-scroll.rk-v3 { overflow-x: auto; }
+  .rk-v3 .rk-tbl th { position: static; }
+}
 .rk-tbl td { height: 48px; }
 .rk-rank { width: 44px; color: var(--muted); font-weight: 600; }
 .rk-rank.first span { display: inline-block; min-width: 24px; padding: 2px 6px; background: var(--gold); color: var(--black); font-weight: 800; text-align: center; }
@@ -25,6 +30,10 @@
 .rk-tbl td.rk-main { font-size: 1.125rem; font-weight: 800; width: 88px; }
 .rk-tbl .rk-gap { padding-left: 28px; }
 .rk-quiet { color: var(--ink-2); }
+.rk-preview { margin-bottom: 10px; padding-left: 10px; border-left: 3px solid var(--gold); }
+.rk-delta { color: var(--muted); }
+.rk-delta.up { color: var(--ink); font-weight: 700; }
+.rk-delta.down { color: var(--neg-text); font-weight: 700; }
 
 .rk-empty { padding: 48px 0; display: grid; gap: 10px; justify-items: start; }
 .rk-more { display: flex; align-items: center; gap: 16px; padding: 28px 0 0; }
