@@ -73,6 +73,8 @@ OFF_STATS = ['scor', 'eff', 'ast', 'tov', 'oreb']
 DEF_STATS = ['stl', 'blk', 'dreb']
 SIGN = {'tov': -1}     # guardrail: everything else must be >= 0
 RATE_STATS = ('scor', 'ast', 'tov', 'oreb', 'dreb', 'reb', 'stl', 'blk')
+# Every stat that gets a league-relative z-score ('eff' is derived inside standardize).
+Z_STATS = ['scor', 'ast', 'tov', 'oreb', 'dreb', 'reb', 'stl', 'blk', 'teamdef', 'min']
 OFF_SPREAD = 0.60      # share of total variance carried by OFF (DEF gets the rest)
 
 # First season (start year) each raw stat exists.
@@ -80,11 +82,17 @@ FIRST = {'reb': 1950, 'oreb': 1973, 'dreb': 1973, 'stl': 1973, 'blk': 1973, 'tov
 
 # Declared scorekeeper reliability, linear between anchors. Steals and blocks
 # were hand-tallied from 1973-74 and audited league-wide from about 2000-01;
-# rebounds were tallied loosely in the 1950s and 60s.
+# rebounds were tallied loosely in the 1950s and 60s. These sizes are DECLARED,
+# not measured: the one test available here (how well each stat carries over
+# when a player changes teams) found no era in which these stats carried over
+# worse than they do today. See docs/REIGN_3_AUDIT_LOG.md, round 1.
 RELIABILITY = {
     'stl': {1973: .75, 1990: .85, 2001: 1.0},
     'blk': {1973: .75, 1990: .85, 2001: 1.0},
     'reb': {1950: .80, 1973: .90, 1985: 1.0},
+    # Assists: generous home scoring before play-by-play. Full trust by
+    # 1996-97, reached by a ramp so no season sees a step.
+    'ast': {1985: .85, 1996: 1.0},
 }
 RELIABILITY['dreb'] = RELIABILITY['oreb'] = RELIABILITY['reb']
 
@@ -334,7 +342,7 @@ def standardize(rows):
             for r in pool:
                 f = r['_f']
                 f['_eff_w'] = f['scor'] * (1 - lg / f['_ts']) if lg and f['_ts'] and f['scor'] is not None else None
-            for s in ('scor', 'ast', 'tov', 'oreb', 'dreb', 'reb', 'stl', 'blk', 'teamdef', 'min'):
+            for s in Z_STATS:
                 p[s] = mean_sd([r['_f'][s] for r in pool if r['_f'].get(s) is not None])
             p['eff'] = mean_sd([r['_f']['_eff_w'] for r in pool if r['_f']['_eff_w'] is not None])
             params[y] = p
@@ -344,7 +352,7 @@ def standardize(rows):
             lg = p['_lg_ts']
             vals = dict(f)
             vals['eff'] = f['scor'] * (1 - lg / f['_ts']) if lg and f['_ts'] and f['scor'] is not None else None
-            for s in ('scor', 'eff', 'ast', 'tov', 'oreb', 'dreb', 'reb', 'stl', 'blk', 'teamdef', 'min'):
+            for s in ['eff'] + Z_STATS:
                 v, ms = vals.get(s), p.get(s)
                 if v is None or ms is None:
                     z[s] = None
@@ -356,7 +364,7 @@ def standardize(rows):
 
 # ───────────────────────── calibration ─────────────────────────
 
-def calibrate(rows, years=CAL_YEARS, parity=None, verbose=False):
+def calibrate(rows, years=CAL_YEARS, parity=None, verbose=False, use=None):
     """Box weights = minutes-weighted regression of net on-off per 100 on the
     z-scores, regular seasons in `years`. Sign guardrails by refitting with
     any wrong-signed term removed."""
@@ -364,7 +372,8 @@ def calibrate(rows, years=CAL_YEARS, parity=None, verbose=False):
     sample = [r for r in rows if r['type'] == 'RS' and years[0] <= r['year'] <= years[1]
               and r['_onoff'] and r['_onoff'][0] >= CAL_MIN_MP
               and all(r['_z'].get(s) is not None for s in stats)
-              and (parity is None or r['year'] % 2 == parity)]
+              and (parity is None or r['year'] % 2 == parity)
+              and (use is None or use(r['year']))]
     active = list(stats)
     while True:
         X = [[r['_z'][s] for s in active] for r in sample]

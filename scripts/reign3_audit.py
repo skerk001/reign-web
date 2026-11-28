@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""
+Scorecard harness for the REIGN 3 audit (docs/REIGN_3_AUDIT_LOG.md).
+
+Everything here runs on NON-LOCKBOX seasons only (start year not ending in 3
+or 7) unless --lockbox is passed, which is done once, at the end.
+
+Primary metrics, each with a season-clustered bootstrap:
+  a  team-changers: this season's REIGN vs next season's net on-off (Spearman)
+  b  out-of-sample on-off: box estimate with weights fitted on even seasons,
+     tested on odd seasons (Spearman). The box estimate excludes the on-off
+     nudge, which would otherwise contain the target.
+  c  team additivity: five times the minutes-weighted mean of a team's box
+     estimates vs team net rating, odd seasons, even-season weights (Pearson).
+     The team-defense share and on-off nudge are excluded: both contain team
+     results, so including them would be circular.
+Guardrails d, e, f are computed by guardrails().
+"""
+import csv
+import json
+import os
+import sys
+from collections import defaultdict
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import reign3_compute as R  # noqa: E402
+
+LOCK = lambda y: y % 10 in (3, 7)
+OPEN = lambda y: not LOCK(y)
+N_BOOT = 400
+RNG_SEED = 20261128
+
+
+def rankdata(v):
+    v = np.asarray(v, float)
+    order = v.argsort(kind='mergesort')
+    r = np.empty(len(v))
+    r[order] = np.arange(len(v))
+    return r
+
+
+def spearman(x, y):
+    return float(np.corrcoef(rankdata(x), rankdata(y))[0, 1])
+
+
+def pearson(x, y):
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+class Model:
+    """One engine configuration, scored and reduced to scorecard rows."""
+
+    def __init__(self, rows, score_kw=None, season_ok=OPEN, label='model'):
+        self.rows, self.label, self.ok = rows, label, season_ok
+        kw = dict(score_kw or {})
+        list(R.standardize(rows))
+        self.w, self.n_cal = R.calibrate(rows, use=season_ok)
+        self.w_even, _ = R.calibrate(rows, use=lambda y: season_ok(y) and y % 2 == 0)
+        self.info = R.score(rows, self.w, **kw)
+        self.kw = kw
+        stats = list(self.w)
+        box = lambda r, w: sum(w[s] * (r['_z'].get(s) or 0.0) for s in stats)
+        rs = {(r['name'], r['year']): r for r in rows if r['type'] == 'RS'}
+        # a: team changers
+        a = []
+        for (n, y), r in rs.items():
+            nx = rs.get((n, y + 1))
+            if not nx or not season_ok(y) or not season_ok(y + 1) or not R.qualified(r):
+                continue
+            if not nx['_onoff'] or nx['_onoff'][0] < 1000 or y < 1995:
+                continue
+            if r.get('team') == nx.get('team') and not R.is_combined(r.get('team')):
+                continue
+            a.append((y, r['r3'][2], nx['_onoff'][1]))
+        # b: out-of-sample box prediction of on-off
+        b = [(r['year'], box(r, self.w_even), r['_onoff'][1]) for r in rs.values()
+             if season_ok(r['year']) and r['year'] % 2 == 1 and R.CAL_YEARS[0] <= r['year'] <= R.CAL_YEARS[1]
+             and r['_onoff'] and r['_onoff'][0] >= 1500]
+        # c: team additivity on test seasons
+        c = self._teams(rs, lambda r: box(r, self.w_even))
+        self.A, self.B, self.C = (np.array(v, float) for v in (a, b, c))
+        self.scores = {k: r['r3'] for k, r in rs.items()}
+
+    def _teams(self, rs, value):
+        ratings = {}
+        for t in csv.DictReader(open(os.path.join(R.INPUTS, 'team_ratings.csv'), encoding='utf-8')):
+            if t['o_rtg'] not in ('NA', ''):
+                ratings[(t['abbreviation'], int(t['season']) - 1)] = float(t['o_rtg']) - float(t['d_rtg'])
+        agg, wsum = defaultdict(float), defaultdict(float)
+        for era in ('classic', 'modern'):
+            for raw in RAW[era]:
+                y = raw['year']
+                if raw['type'] != 'RS' or y < R.CAL_YEARS[0] or y % 2 == 0 or not self.ok(y) or R.is_combined(raw.get('team')):
+                    continue
+                r = rs.get((raw['name'], y))
+                key = next(((cd, y) for cd in [raw['team']] + R.TEAM_ALIAS.get(raw['team'], []) if (cd, y) in ratings), None)
+                wt = (R.num(raw.get('min')) or 0) * (R.num(raw.get('gp')) or 0)
+                if not r or not key or wt <= 0:
+                    continue
+                agg[key] += wt * value(r)
+                wsum[key] += wt
+        out = []
+        for key, v in agg.items():
+            top = max(w for k, w in wsum.items() if k[1] == key[1])
+            if wsum[key] >= 0.8 * top:
+                out.append((key[1], 5 * v / wsum[key], ratings[key]))
+        return out
+
+    def metrics(self):
+        return {'a': spearman(self.A[:, 1], self.A[:, 2]), 'b': spearman(self.B[:, 1], self.B[:, 2]),
+                'c': pearson(self.C[:, 1], self.C[:, 2]),
+                'n': (len(self.A), len(self.B), len(self.C))}
+
+
+RAW = {}
+
+
+def load():
+    for era in ('classic', 'modern'):
+        RAW[era] = json.load(open(os.path.join(R.DATA, f'seasons_{era}.json')))
+    rows = R.load_rows()
+    R.prepare(rows, R.load_team_def(), R.load_on_off())
+    return rows
+
+
+def _boot(models, key, fn):
+    """Season-clustered bootstrap. Returns per-model arrays of the statistic
+    over identical resamples, so differences are paired."""
+    rng = np.random.default_rng(RNG_SEED)
+    data = [getattr(m, key) for m in models]
+    seasons = np.unique(data[0][:, 0])
+    idx = [{s: np.where(d[:, 0] == s)[0] for s in seasons} for d in data]
+    out = [[] for _ in models]
+    for _ in range(N_BOOT):
+        pick = rng.choice(seasons, len(seasons))
+        for i, d in enumerate(data):
+            rows_ = np.concatenate([idx[i][s] for s in pick])
+            out[i].append(fn(d[rows_, 1], d[rows_, 2]))
+    return [np.array(o) for o in out]
+
+
+def compare(base, new):
+    """Scorecard for `new` against `base`, with 95% paired intervals."""
+    res = {}
+    for key, fn in (('A', spearman), ('B', spearman), ('C', pearson)):
+        bb, nn = _boot([base, new], key, fn)
+        d = nn - bb
+        res[key.lower()] = {
+            'base': fn(getattr(base, key)[:, 1], getattr(base, key)[:, 2]),
+            'new': fn(getattr(new, key)[:, 1], getattr(new, key)[:, 2]),
+            'base_ci': tuple(np.percentile(bb, [2.5, 97.5])), 'new_ci': tuple(np.percentile(nn, [2.5, 97.5])),
+            'diff_ci': tuple(np.percentile(d, [2.5, 97.5]))}
+        lo, hi = res[key.lower()]['diff_ci']
+        res[key.lower()]['verdict'] = 'better' if lo > 0 else 'worse' if hi < 0 else 'same'
+    return res
+
+
+def show(res, label=''):
+    print(label)
+    for k in 'abc':
+        v = res[k]
+        print(f"  {k}: {v['base']:.4f} -> {v['new']:.4f}   diff 95% [{v['diff_ci'][0]:+.4f}, {v['diff_ci'][1]:+.4f}]  {v['verdict']}"
+              f"   (new 95% [{v['new_ci'][0]:.3f}, {v['new_ci'][1]:.3f}])")
+
+
+def guardrails(model, f_trials=True):
+    """d: boundary jumps; e: 99th percentile by decade; f: top-50 retention."""
+    rows, ok = model.rows, model.ok
+    Q = [r for r in rows if r['type'] == 'RS' and R.qualified(r) and ok(r['year'])]
+    idx = {(r['name'], r['year']): r['r3'][2] for r in Q}
+
+    def jump(y, gap):
+        d = [idx[(n, y + gap)] - v for (n, yy), v in idx.items() if yy == y and (n, y + gap) in idx]
+        return (sum(d) / len(d)) if len(d) >= 20 else None
+    out = {'d': {}}
+    # Boundaries next to a lockbox season are measured across a two-season gap.
+    for b, gap in ((1962, 2), (1972, 2), (1995, 1), (2012, 2)):
+        near = [abs(j) for y in range(b - 5, b + 6) if y != b and ok(y) and ok(y + gap)
+                for j in [jump(y, gap)] if j is not None]
+        j = jump(b, gap)
+        out['d'][b] = (j, max(near), abs(j) - max(near))
+    dec = defaultdict(list)
+    for r in Q:
+        dec[r['year'] // 10 * 10].append(r['r3'][2])
+    p99 = {d: R.quantile(v, .99) for d, v in sorted(dec.items())}
+    out['e'] = (p99, max(p99.values()) - min(p99.values()))
+    if f_trials:
+        base = {(r['name'], r['year']) for r in sorted(Q, key=lambda r: -r['r3'][2])[:50]}
+        worst = (50, '')
+        trials = []
+        for s in model.w:
+            for m in (0.75, 1.25):
+                w = dict(model.w)
+                w[s] *= m
+                trials.append((f'{s} x{m}', w, {}))
+        kw0 = dict(share=R.TEAM_DEF_SHARE, share_early=R.TEAM_DEF_SHARE_EARLY, onoff_k=R.ONOFF_K, off_spread=R.OFF_SPREAD)
+        kw0.update(model.kw)
+        for k in ('share', 'share_early', 'onoff_k', 'off_spread'):
+            for m in (0.75, 1.25):
+                kw = dict(kw0)
+                kw[k] = kw0[k] * m
+                trials.append((f'{k} x{m}', model.w, kw))
+        for label, w, kw in trials:
+            kk = dict(model.kw)
+            kk.update(kw)
+            R.score(rows, w, field='_t', **kk)
+            keep = len(base & {(r['name'], r['year']) for r in sorted(Q, key=lambda r: -r['_t'][2])[:50]})
+            if keep < worst[0]:
+                worst = (keep, label)
+        out['f'] = worst
+    return out
+
+
+def show_guard(g, label=''):
+    print(label)
+    for b, (j, normal, margin) in g['d'].items():
+        print(f"  d {b}: jump {j:+.2f}  normal {normal:.2f}  margin {margin:+.2f}")
+    print('  e p99 by decade:', {d: round(v, 1) for d, v in g['e'][0].items()}, 'range %.2f' % g['e'][1])
+    if 'f' in g:
+        print('  f worst top-50 retention:', g['f'])
+
+
+if __name__ == '__main__':
+    rows = load()
+    base = Model(rows, label='current engine')
+    print('weights', {k: round(v, 3) for k, v in base.w.items()}, 'n_cal', base.n_cal)
+    print(base.metrics())
+    show(compare(base, base), 'self-comparison (interval widths)')
+    show_guard(guardrails(base), 'guardrails')
