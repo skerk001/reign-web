@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useCallback } from 'react';
+import { useMemo, useState, useRef, useCallback, useEffect } from 'react';
 import { formatReign, seasonLabel } from '../utils/format';
 import { ERAS, eraYears } from '../utils/eras';
 import { teamPalette } from '../utils/playerArt';
@@ -45,6 +45,14 @@ export default function Succession({ rows, onPlayerClick }) {
   const [sel, setSel] = useState(peakIdx);
   const chartRef = useRef(null);
   const dragging = useRef(false);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = chartRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const pickFromX = useCallback(clientX => {
     const el = chartRef.current;
@@ -54,19 +62,41 @@ export default function Succession({ rows, onPlayerClick }) {
     setSel(Math.max(0, Math.min(seasons.length - 1, i)));
   }, [seasons.length]);
 
-  // Name the long reigns (four seasons or more). Where two would collide,
-  // keep the longer one.
+  // Name every player who led the league more than once, over his longest
+  // run. Players with more seasons on top are placed first; a name that would
+  // run into one already placed goes on a second row, and is dropped only if
+  // that is taken too.
   const labelled = useMemo(() => {
-    const kept = [];
-    for (const r of runs.filter(x => x.n >= 4)) {
-      const prev = kept[kept.length - 1];
-      const mid = x => (x.start + x.end + 1) / 2;
-      if (prev && mid(r) - mid(prev) < seasons.length * 0.11) {
-        if (r.n > prev.n) kept[kept.length - 1] = r;
-      } else kept.push(r);
+    const n = seasons.length;
+    if (!n || !width) return [];
+    const max = Math.max(...seasons.map(x => x.king.reign));
+    const bar = width / n;
+    const charW = width < 600 ? 7.4 : 9.6;   // condensed capitals at the label size
+    const players = new Map();
+    for (const r of runs) {
+      const p = players.get(r.name) || { name: r.name, total: 0, run: r };
+      p.total += r.n;
+      if (r.n > p.run.n) p.run = r;
+      players.set(r.name, p);
     }
-    return kept;
-  }, [runs, seasons.length]);
+    const placed = [];
+    const order = [...players.values()].filter(p => p.total >= 2)
+      .sort((a, b) => b.total - a.total || b.run.n - a.run.n);
+    for (const p of order) {
+      const text = lastName(p.name);
+      const half = (text.length * charW) / 2;
+      const x = Math.min(width - half, Math.max(half, ((p.run.start + p.run.end + 1) / 2) * bar));
+      const under = seasons.slice(Math.max(0, Math.floor((x - half) / bar)), Math.ceil((x + half) / bar));
+      const h = Math.max(...under.map(q => q.king.reign)) / max;
+      // Row 1 also has to keep its hairline clear of the names on row 0.
+      const level = [0, 1].find(l => placed.every(q => (q.level === l
+        ? Math.abs(q.x - x) > q.half + half + 12
+        : l === 0 ? !q.level || Math.abs(q.x - x) > half + 6 : Math.abs(q.x - x) > q.half + 6)));
+      if (level == null) continue;
+      placed.push({ name: p.name, text, x, half, h, level, runs: runs.map((r, i) => (r.name === p.name ? i : -1)).filter(i => i >= 0) });
+    }
+    return placed;
+  }, [runs, seasons, width]);
 
   if (!seasons.length) return null;
   const n = seasons.length;
@@ -101,15 +131,12 @@ export default function Succession({ rows, onPlayerClick }) {
 
         <div className="succ-chart-wrap">
           <div className="succ-labels" aria-hidden="true">
-            {labelled.map(r => {
-              const h = Math.max(...seasons.slice(r.start, r.end + 1).map(x => x.king.reign)) / max;
-              return (
-                <span key={r.start} className={`succ-label${s.run === runs.indexOf(r) ? ' on' : ''}`}
-                  style={{ left: `${((r.start + r.end + 1) / 2 / n) * 100}%`, bottom: `calc(${h * 100}% + 8px)` }}>
-                  {lastName(r.name)}
-                </span>
-              );
-            })}
+            {labelled.map(l => (
+              <span key={l.name} className={`succ-label${l.runs.includes(s.run) ? ' on' : ''}${l.level ? ' up' : ''}`}
+                style={{ left: `${l.x}px`, bottom: `calc(${l.h * 100}% + ${8 + l.level * 22}px)` }}>
+                {l.text}
+              </span>
+            ))}
           </div>
           <div
             className="succ-chart" ref={chartRef} role="slider" tabIndex={0}

@@ -5,7 +5,7 @@
 .succ-title { font-size: clamp(3.25rem, 9vw, 7rem); font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; line-height: 0.86; letter-spacing: 0; }
 .succ-lede { color: var(--on-black-2); font-size: 1.0625rem; line-height: 1.5; padding-bottom: 6px; }
 
-.succ-chart-wrap { position: relative; margin-top: 56px; }
+.succ-chart-wrap { position: relative; margin-top: 72px; }
 .succ-chart { display: flex; align-items: flex-end; height: 240px; cursor: crosshair; touch-action: pan-y; border-bottom: 1px solid var(--on-black-muted); }
 .succ-chart:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
 .succ-bar { flex: 1 1 0; min-width: 0; background: var(--gold); border-left: 1px solid var(--black); pointer-events: none; }
@@ -16,6 +16,8 @@
 .succ-labels { position: absolute; inset: 0 0 auto 0; height: 240px; pointer-events: none; }
 .succ-label { position: absolute; transform: translateX(-50%); font-stretch: var(--w-display); font-weight: 800; text-transform: uppercase; font-size: 1.125rem; line-height: 1; color: var(--on-black-2); white-space: nowrap; }
 .succ-label.on { color: var(--paper); }
+/* Second row: a hairline ties the name back to its bars. */
+.succ-label.up::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 18px; margin-top: 2px; background: var(--on-black-muted); }
 
 .succ-axis { display: flex; margin-top: 8px; }
 .succ-era { font-size: 0.75rem; color: var(--on-black-muted); border-left: 1px solid var(--on-black-muted); padding: 2px 0 0 6px; white-space: nowrap; overflow: hidden; }
@@ -52,7 +54,7 @@
 @media (max-width: 720px) {
   .succ-inner { padding-top: 28px; padding-bottom: 32px; }
   .succ-lede { font-size: 1rem; }
-  .succ-chart-wrap { margin-top: 44px; }
+  .succ-chart-wrap { margin-top: 60px; }
   .succ-chart, .succ-labels { height: 170px; }
   .succ-bar { border-left-width: 0; }
   .succ-bar.first { border-left: 1px solid var(--black); }
