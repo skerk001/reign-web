@@ -645,3 +645,61 @@ Limits: few players moved between full seasons before free agency, so the early 
 - The nightly refresh no longer scores the current season with the old reconstructed formula. It fetches the stats, refreshes the team-rating and on-off inputs where it can, and re-scores every season with REIGN 3.
 - `public/data/reign3_model.json` carries the fitted weights and declared constants behind the current scores; the Method page reads it.
 - The scores written are identical to the last preview (0 of 28,903 differ by more than 0.01), and applying twice changes nothing.
+
+# Assist and era review
+
+Question from the owner: does REIGN 3 overvalue assists and undervalue scoring volume, and are scores comparable across eras? Harness: `scripts/reign3_assists.py`.
+
+Same rules as the audits above. This section was written and committed before any of its tests was computed.
+
+**Disclosures.**
+- The question was prompted by one player's ranking. Before this review began, that player's season scores and a by-decade table of top scores were printed in conversation with the owner. Neither is used below: every test is on a class of players defined by statistics, every threshold is fixed here, and no individual's score is read again until the decisions are final.
+- The lockbox (start years ending in 3 or 7) has been opened twice. It is the holdout again, and **this is its third use**. All fitting and exploring is on the other seasons.
+- No positions exist in the data from 1973-74 on. Where a test calls for position groups, three role groups are used instead, by thirds of (assist z minus defensive-rebound z) within the sample: playmakers, wings, bigs.
+
+**What a linear fit can and cannot show.** The weights are a minutes-weighted regression of net on-off on the z-scores. In the fitting sample the residual is uncorrelated with every input by construction, so "the assist weight is too high on average, by the on-off standard" cannot be found by looking at residuals against assists. Tests A and B can find a wrong *shape* (flattening at the top, an interaction with scoring). Tests C, D and W ask whether the on-off standard itself agrees with other evidence: stability, team totals, and what happens to teams when players move.
+
+**Definitions used throughout.**
+- *Sample S*: regular seasons 1996-97 to 2024-25, non-lockbox, on-off minutes of 1,500 or more, every input present.
+- *Out-of-sample box estimate*: intercept plus weighted z-scores, with weights fitted on even seasons and applied to odd, and the reverse, so every season in S is predicted by weights that did not see it. Residual = measured on-off minus this.
+- *High-assist, low-scoring cell* (HA-LS): top fifth of assist z and below the median of scoring z, within S. *Mirror cell* (LA-HS): below-median assist z and top fifth of scoring z.
+- Intervals: season-clustered bootstrap, 400 resamples, 95%, paired where two things are compared.
+
+## Hypotheses and tests (pre-registered)
+
+**A. Calibration by level.** Minutes-weighted mean residual in fifths of assist z, in fifths of scoring z, in fifths of steal z, and in the HA-LS and LA-HS cells. *Supports "overvalued"* if the top assist fifth or the HA-LS cell has a negative mean residual whose interval excludes zero. *Supports "scoring undervalued"* if the top scoring fifth or the LA-HS cell is positive with an interval excluding zero.
+
+**B. Shape.** Three added terms, each fitted with a free sign: B1 a hinge on assists, max(assist z − 1, 0); B2 the product assist z × scoring z; F1 a hinge on steals, max(steal z − 1, 0). *Gate:* a term goes to the scorecard only if the interval of its coefficient (season-clustered bootstrap of the fit on S) excludes zero.
+
+**C. Stability.** Weights refitted on 1996-2004, 2005-2014 and 2015-2024; within each role group; and over 400 season-clustered resamples. Reported: the interval of the assist, scoring-volume, efficiency, steal and minutes weights, the ratio of assist to scoring weight, and the bootstrap correlations among the assist, scoring and minutes weights. No decision rests on C alone.
+
+**W. Team totals as a second opinion (candidate W1).** `calibrate_team` already estimates each stat's worth from team offensive and defensive ratings, 1977-78 on. It does not depend on who a player's substitute is. Reported: its weights beside the on-off weights. Candidate W1 = the mean of the two sets of weights. No gate; it goes to the scorecard.
+
+**D. Transfer to earlier eras, by what teams do when players move.** Movers as in metric t. For each, y = the new team's change in net rating minus the old team's, each beyond what its previous rating predicts.
+- D1, groups: among movers, HA-LS and LA-HS are redefined on movers of that period (top third of assist z and below-median scoring z; the reverse). Fit y on score × minutes share over all movers of the period; report each group's mean residual and the difference. *Supports "overvalued"* if HA-LS minus LA-HS is negative with an interval excluding zero.
+- D2, components: fit y on three regressors, each × minutes share: the assist part of the box estimate (weight × z), the scoring part (volume plus efficiency), and everything else in the score. If the score credits each part correctly the three coefficients are equal. Reported: the coefficients and the difference assist minus scoring, with intervals. *Supports "overvalued"* if that difference is negative with an interval excluding zero. From 1973-74 a steal part is split out as well (test F).
+- Periods: 1973-74 to 1995-96, and 1996-97 on, separately. Before 1973-74 the sample is too small (71 moves) and is reported for D2 only as a description.
+
+**E. Dependence on teammates.**
+- E1: among team-changers in non-lockbox seasons with 1,000+ minutes in the second season, the slope of the change in assist z on the change in teammates' shooting (minutes-weighted true shooting of the other players on the roster, relative to league, leaving him out).
+- E2: within the top fifth of assist z in S, the difference in mean residual between players whose roster includes an elite scorer (a teammate with scoring z of 1.5 or more and 1,500+ minutes) and those whose roster does not. *Gate for candidate E-c* (a control for teammate shooting inside the assist term): E2's interval excludes zero on the negative side.
+
+**F. Steals.** A, B (F1) and D2 as above.
+
+**G. Scorekeeping before 1996-97.** Team assists per made field goal, from summed player rows, by season: the league level, and the spread between teams within a season. Scorekeeper generosity varies by arena, so it widens the between-team spread. Implied trust f = (between-team SD in 1996-2024) / (between-team SD in 1984-1995), capped at 1. *Gate for candidate G1* (replace 0.92 with f for 1984-1995, same anchor years): |f − 0.92| > 0.03. Stated limit: style differences between teams also widen the spread, so f is a lower bound on trust, not an estimate of it.
+
+**H. Era comparability.**
+- H1, describe: by season, the score of the 1st, 5th, 20th and median qualified player, counts at +15 and +20, the number qualified, and the offense/defense split of the top five.
+- H2, league size: resample each season down to the smallest decade's average pool size 500 times and compare the top score and 5th score by decade at equal pool size; and the 99th percentile by decade. Reported: the share of the rise in the top score from the 1950s-60s to the 2010s-20s that disappears at equal pool size.
+- H3, inputs: skew and 99th percentile of each stat's z by decade; and for each season's top five, each input's weighted contribution, by decade.
+- H4, outcomes: (i) 1996 on, in S: regress on-off on the score computed without the on-off adjustment, with a separate slope and level for 1996-2004, 2005-2014, 2015-2024; and the mean residual of each season's top 20 by period. (ii) movers: the slope of y on score × minutes share for 1973-1995 and 1996 on. *Supports "inflated in an era"* if that era's slope, or its top-20 residual, is below the others with an interval of the difference excluding zero.
+- Candidates: Ha, standardize each window by median and 99th percentile instead of mean and SD; Hb, scale each season's deviations from its median by g(N0)/g(N), where g(n) is the expected maximum of n standard normals, N the season's qualified pool and N0 the smallest decade's; Hc, cap the efficiency z at ±3 instead of ±5. *Gate for Ha and Hb:* H4 supports "inflated in an era". Hc has no gate.
+- Stated in advance: Ha and Hb do not change the order of players within a season, so metrics b and c cannot see them at all and a and t only slightly. If H4 does not support inflation they are rejected without a scorecard run. Level top scores across eras are not a goal.
+
+## Decision rule
+
+A candidate that passes its gate (or has none) is scored on non-lockbox seasons against the current engine with `reign3_audit.compare`. It is **adopted** only if at least one of a, b, c, t is better with an interval excluding zero, none is worse with an interval excluding zero, and the guardrails hold; and then only if the same comparison on the lockbox shows no metric worse. Everything else is rejected. Ten candidates are named here (B1, B2, F1, W1, E-c, G1, Ha, Hb, Hc, and B1 with B2 together if both pass), so one false "better" at the 95% level is likely by chance; a single marginal pass will be reported as such.
+
+MVP voting is not used in any test or decision. It is reported once, after the decisions, as a side reading.
+
+Nothing in this review changes the live scores.
