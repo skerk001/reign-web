@@ -46,6 +46,9 @@ export default function Rankings({ onPlayerClick }) {
   const [count, setCount] = useState(100);
   const [dataView, setDataView] = useState(init.data); // standard | clutch
   const [qualified, setQualified] = useState(true); // 1yr view: hide < 15 MPG seasons
+  // Playoff single seasons: hide runs under 8 games, so a four-game series
+  // cannot top the board. Rows with no games count on file are kept.
+  const [minGames, setMinGames] = useState(true);
   const [clutchWindow, setClutchWindow] = useState(init.cwin); // season | career
   const [clutchSort, setClutchSort] = useState('totals'); // totals | averages
   // Which formula scores the table: the live one, or the REIGN 3 preview
@@ -153,6 +156,7 @@ export default function Rankings({ onPlayerClick }) {
       // The same 15-minute qualifier the rest of the app uses (percentiles,
       // era stats, viz). Toggle off to see every fringe season.
       if (qualified) list = list.filter(r => (r.min || 0) >= 15);
+      if (minGames && seasonType === 'PO') list = list.filter(r => r.gp == null || r.gp >= 8);
       if (era !== 'All') list = list.filter(r => r.era === era);
       if (search.trim()) {
         const q = normalize(search);
@@ -207,7 +211,7 @@ export default function Rankings({ onPlayerClick }) {
         fgp: r.avg_fgp, fg3p: r.avg_fg3p, tsp: r.avg_tsp,
       }));
     }
-  }, [rankingsIndex, fullSeasons, stretches, careerClutch, seasonType, window, era, search, dataView, clutchWindow, qualified, v3, previewMap]);
+  }, [rankingsIndex, fullSeasons, stretches, careerClutch, seasonType, window, era, search, dataView, clutchWindow, qualified, minGames, v3, previewMap]);
 
   const handleSort = (col) => {
     if (sortCol === col) { setSortDir(d => d === 'desc' ? 'asc' : 'desc'); }
@@ -333,6 +337,12 @@ export default function Rankings({ onPlayerClick }) {
             <label className="check" title="Hide seasons under 15 minutes a game">
               <input type="checkbox" checked={qualified} onChange={() => { setQualified(q => !q); setCount(100); }} />
               15+ minutes a game
+            </label>
+          )}
+          {!clutch && window === '1yr' && seasonType === 'PO' && (
+            <label className="check" title="Hide playoff runs shorter than 8 games">
+              <input type="checkbox" checked={minGames} onChange={() => { setMinGames(g => !g); setCount(100); }} />
+              8+ games
             </label>
           )}
           <input className="field rk-search" type="search" placeholder="Find a player" aria-label="Find a player"
