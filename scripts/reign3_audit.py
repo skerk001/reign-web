@@ -11,7 +11,8 @@ Primary metrics, each with a season-clustered bootstrap:
      tested on odd seasons (Spearman). The box estimate excludes the on-off
      nudge, which would otherwise contain the target.
   c  team additivity: five times the minutes-weighted mean of a team's box
-     estimates vs team net rating, odd seasons, even-season weights (Pearson).
+     estimates vs team net rating, both centred within season, odd seasons,
+     even-season weights (Pearson).
      The team-defense share and on-off nudge are excluded: both contain team
      results, so including them would be circular.
 Guardrails d, e, f are computed by guardrails().
@@ -56,7 +57,10 @@ def pearson(x, y):
 class Model:
     """One engine configuration, scored and reduced to scorecard rows."""
 
-    def __init__(self, rows, score_kw=None, season_ok=OPEN, label='model', controls=()):
+    def __init__(self, rows, score_kw=None, season_ok=OPEN, label='model', controls=(), adjust=None):
+        """adjust(model) -> (box_extra, post): box_extra(row) is added to the
+        even-fit box estimate in metrics b and c; post() rewrites r['r3'] for
+        covered rows after scoring."""
         self.rows, self.label, self.ok = rows, label, season_ok
         kw = dict(score_kw or {})
         list(R.standardize(rows))
@@ -66,7 +70,11 @@ class Model:
         self.info = R.score(rows, self.w, **kw)
         self.kw = kw
         stats = list(self.w)
-        box = lambda r, w: sum(w[s] * (r['_z'].get(s) or 0.0) for s in stats)
+        extra = lambda r: 0.0
+        if adjust:
+            extra, post = adjust(self)
+            post()
+        box = lambda r, w: sum(w[s] * (r['_z'].get(s) or 0.0) for s in stats) + (extra(r) if w is self.w_even else 0.0)
         rs = {(r['name'], r['year']): r for r in rows if r['type'] == 'RS'}
         # a: team changers
         a = []
@@ -110,7 +118,15 @@ class Model:
         for key, v in agg.items():
             top = max(w for k, w in wsum.items() if k[1] == key[1])
             if wsum[key] >= 0.8 * top:
-                out.append((key[1], 5 * v / wsum[key], ratings[key]))
+                out.append([key[1], 5 * v / wsum[key], ratings[key]])
+        # Centre within season: drift between seasons in the average box
+        # estimate is not additivity (audit log, correction 3).
+        for y in {o[0] for o in out}:
+            grp = [o for o in out if o[0] == y]
+            mx, my = sum(o[1] for o in grp) / len(grp), sum(o[2] for o in grp) / len(grp)
+            for o in grp:
+                o[1] -= mx
+                o[2] -= my
         return out
 
     def metrics(self):

@@ -561,6 +561,7 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
             (mo, so), (md, sd) = par[min(max(r['year'], years[0]), years[-1])]
             r['_oz'] = s_off * (r['_off_c'] - mo) / so
             r['_dz'] = s_def * (r['_def_c'] - md) / sd
+            r['_wsd'] = (so, sd)   # window spreads, for adjustments made after scoring
     # 5. one affine map for every season, anchored on qualified regular seasons
     pooled = [r['_oz'] + r['_dz'] for r in rows if r['type'] == 'RS' and qualified(r)
               and (fit_ok is None or fit_ok(r['year']))]
