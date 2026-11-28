@@ -183,11 +183,11 @@ select.field { padding-right: 30px; appearance: none; -webkit-appearance: none;
 .tbl th button.sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .tbl th button.sort:focus-visible { outline: 2px solid var(--def); outline-offset: 2px; }
 .tbl th[aria-sort] { color: var(--ink); }
-.sort-arrow { font-size: 0.55rem; opacity: 0; }
+.sort-arrow { font-size: 0.6875rem; opacity: 0; }
 th[aria-sort] .sort-arrow { opacity: 1; }
 /* Heat cells: a hairline of paper between neighbours keeps three ramps legible. */
 .tbl td.heat { text-align: right; font-weight: 700; box-shadow: inset 1px 0 0 var(--paper); border-bottom-color: var(--paper); }
-.dash { color: var(--line-2); }
+.dash { color: var(--muted); }
 
 /* ── Era tag ── */
 .era-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--ink-2); white-space: nowrap; }

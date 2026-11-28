@@ -79,8 +79,9 @@ export default function Succession({ rows, onPlayerClick }) {
         <div className="succ-head">
           <h1 className="succ-title">{n} seasons.<br />{runs.length} reigns.</h1>
           <p className="succ-lede">
-            REIGN is one number for how much a player lifted their team, built so that 1962 and 2024
-            can sit on the same scale. Each bar is the best season in the league that year.
+            REIGN is one number for how much an NBA player lifted their team, built so that 1962 and 2024
+            can sit on the same scale. Each bar is the best season in the league that year. Move across
+            the bars to read any season.
           </p>
         </div>
 

@@ -65,11 +65,12 @@ Two eras get special handling on defense: **Pioneer** has no individual defensiv
 
 ## Features
 
+- **Line of succession** — Landing chart of who held the top REIGN in each of 80 seasons
 - **Leaderboard** — Sortable rankings with era filtering, 1yr/3yr/5yr peak views, clutch stats
 - **Player Profiles** — Career arcs, skill radar, season heatmaps, award shelf for 3,484 players
 - **Head-to-Head Compare** — Side-by-side stats, peak bars, trajectory overlay, radar, PNG export
-- **Era Explorer** — Deep-dive into each era with evolution charts and cross-era tables
-- **Visualizations** — League trends, OFF vs DEF scatter, age distribution, REIGN distribution
+- **Eras** — Deep-dive into each era with evolution charts and cross-era tables
+- **Charts** — League trends, OFF vs DEF scatter, age distribution, REIGN distribution
 - **RS/PO Toggle** — Every page supports Regular Season and Playoff modes
 - **Opponent-Adjusted Playoffs** — Scale playoff REIGN by opposing team quality
 - **URL-Shareable Comparisons** — `?v=compare&p1=LeBron+James&p2=Michael+Jordan`
@@ -79,8 +80,8 @@ Two eras get special handling on defense: **Pioneer** has no individual defensiv
 ## Tech Stack
 
 - React 19 + Vite 7
-- Custom SVG charts + Recharts
-- IBM Plex Sans + Source Serif 4 typography
+- Custom SVG charts
+- Archivo variable type (width axis: condensed display, semi-condensed figures), self-hosted via `@fontsource-variable/archivo`
 - Service worker for data caching (stale-while-revalidate)
 - Fuzzy player search (accent-tolerant, typo-friendly)
 - html2canvas for PNG export (lazy-loaded)
