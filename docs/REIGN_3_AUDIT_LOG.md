@@ -587,3 +587,29 @@ Portability a: 0.1960 → 0.1988 (−0.0075 to +0.0118), same; for the quarter w
 Guardrails: d change in absolute jump +0.08 (1962), +0.06 (1972), −0.06 (1995), +0.04 (2012); new start, 1952-53 → 1954-55: −0.86 → −0.81 (n = 44), far inside the normal range for nearby two-season gaps. e 2.33 → 2.34. f 44 → 44. i: signed mean change by decade between −0.01 and +0.01; mean absolute change 0.01 (1940s), 0.54, 1.00 (1960s), 0.78, 0.68, 0.63, 0.64, 0.57, 0.60; seasons at +15 or more move between −0.35 and +0.47 with no trend. j: team term against teammates' defensive strength +0.39 / +0.43 / +0.43 → −0.04 / −0.02 / −0.02; against the player's own box defense +0.10–0.12 → +0.17–0.20 (limit 0.30); defense score against teammates' strength +0.13–0.29 → −0.07 to −0.11. Seasons before 1953-54 move by 0.04 on average (0.47 at most), through the shared window and rescale only.
 
 Every pre-registered condition holds. Sent to review.
+
+**Reviewer's finding: flaw found in the change, and in the test.** Every logged number reproduces.
+
+In the change:
+- *1953-54 is not a clean start.* In 1954-55 to 1956-57 teammates' strength does not predict team defense at all (team-level slope −0.16, −0.48 to +0.18, against +0.59 for 1958-62 and +0.58 for 1964-72), so subtracting 0.459 × strength there adds noise. The data point to 1958-59.
+- *Before 1973-74 the "defensive strength" of teammates is mostly their previous minutes*: it correlates 0.88 with the minutes part of the defensive box estimate and 0.67 with the rebound part.
+- Long-tenure defenders are not penalised (portability for movers in their fourth year or later with a team 0.151 → 0.156).
+
+In the test:
+- *The headline is largely mechanical.* Subtracting teammates' **offensive** strength from the team-defense input, at its own fitted size, cuts the same slope from 0.282 to 0.082; the actual change gives 0.061. Removing a variable from the team term lowers its slope on any correlated variable. Cross-fitting only rules out overfitting λ.
+- *The independent evidence is null.* The corrected team term predicts a mover's next-season team term no better (0.107 → 0.108) and the destination team's defensive change no better (0.079 → 0.091, −0.014 to +0.037). Portability and the stay-versus-move gap were "same". For the quarter of movers the correction boosts most, portability falls 0.133 → 0.123 (−0.021 to −0.001); post hoc.
+- *Guardrail e hid offsetting moves* (1950s 99th percentile 18.8 → 17.1, 1960s 17.8 → 18.9) and *guardrail i omitted spread* (standard deviation of the change 0.88; largest 5.2; largest among seasons at +15 or more, 4.0).
+- The new-start comparator of 5.23 is the 1948-49 → 1950-51 merger gap; real neighbours are 0.25 to 2.77. The jump still passes.
+
+**Verdict: rejected.** Two flaws in the change (the start season, and what "defensive strength" measures before 1973-74), and a more basic problem with the evidence: the one result that moved was bound to move, and nothing that was free to stay still got better.
+
+## Final outcome of the teammate-strength review
+
+**No adjustment is adopted. Scores are unchanged.**
+
+What stands:
+- The sensitivity is real and holds on held-out seasons: a player's team-defense credit rises with his teammates' strength.
+- Three corrections of increasing care were tested; each was rejected on independent review.
+- The third review identifies why the question cannot be settled with this data: with roster-level strength, a correction can always remove the measured association, but showing that it makes the score a better measure of the player needs evidence that is free to go either way, and none of the available checks (portability, year-to-year stability across a move, prediction of the next team's defense) moved.
+
+What it would take: lineup or stint data, to compute an adjusted plus-minus as an independent target and to rate teammates by who actually shared the floor.
