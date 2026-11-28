@@ -482,3 +482,55 @@ Other metrics: a 0.1960 → 0.1989 (−0.0070 to +0.0114), same. a for the quart
 Guardrails: d, change in absolute jump +0.06 (1962), +0.03 (1972), −0.05 (1995), +0.03 (2012): holds. **e breaks: the decade 99th-percentile range goes from 2.33 to 3.27** (1940s 16.5 → 15.2, 1980s 17.1 → 16.8, 2010s 18.2 → 18.5). f 44 → 45. i: mean absolute change 0.53 to 0.83 by decade; seasons at +15 or more move between −0.58 (1940s, n = 7) and +0.42. j: correlation of the team term with teammates' defensive strength falls from +0.33 / +0.43 / +0.43 to +0.03 / −0.12 / +0.01 across the three periods; with the player's own box defense it rises from about +0.10 to +0.15–0.21; the defense score's correlation with teammates' strength goes from +0.12–0.25 to −0.01 / −0.15 / −0.09. 6,116 of 6,440 qualified playoff rows now move.
 
 Against the pre-registered rule: the pooled defense slope and the 1996-97-on slope fall beyond their intervals, but the two earlier periods do not, the middle period over-corrects, and guardrail e breaks. **Rejected**, pending review.
+
+**Reviewer's finding: flaw found in the change, and separately in the test.**
+
+In the change:
+- *The z-scoring magnifies an artefact in 1949-50 to 1952-53, and that alone breaks guardrail e.* Before rebounds were recorded, every player's defensive box value in a season is nearly the same number, so "teammates' defensive strength" there measures little but how many of a team's minutes went to newcomers (correlation 1.00 in 1949-50; −0.32, −0.85, −0.68 in the next three seasons). The spread is about 0.035 against 0.25–0.5 later, and z-scoring scales it up to 1. Leaving 1949-50 alone uncorrected gives a decade range of 1.97, better than the baseline's 2.33.
+- *The break is not caused by the team term's coefficient*, whose spread is unchanged.
+- *λ in the middle period is about 20% high* against the within-season level slope (0.55 against 0.45); the other two periods match.
+
+In the test:
+- *The change-in-absolute-slope statistic is underpowered where the after-slope is near zero.* On signed slopes the improvement is clear in every period: before 1973-74 +0.479 → +0.045 (change −0.568 to −0.324); 1973-74 to 1995-96 +0.401 → −0.178 (−0.684 to −0.485); from 1996-97 +0.531 → +0.079 (−0.504 to −0.393). "Not shown" for the earliest period was a false negative.
+- *Zero is the wrong target for the defense slope.* Box defense has its own slope on teammate strength (−0.10, −0.14, −0.08), which the change does not touch. The team term's slope falls from about +0.35–0.39 to +0.05–0.13 and never goes negative; the middle period's −0.178 is mostly that box slope showing through.
+
+Sound: no leak of a player's own data; no lockbox pairs in λ or the metrics; re-application from the stored team z; playoff rows; the λ values and the result table reproduce.
+
+**Verdict: rejected as built**, because of the early-season artefact. The reviewer's evidence also says the test understated what the change achieves.
+
+**Stopping.** Rounds 1 and 2 accepted nothing. Under the stopping rule the rounds end here, and no adjustment is added to the engine's scores.
+
+## Holdout (second use)
+
+Baseline model only, since no change was accepted. Weights from non-lockbox seasons.
+
+| | Non-lockbox | 95% | Holdout | 95% |
+|---|---|---|---|---|
+| Team-change pairs / stay pairs | 1,935 / 4,878 | | 1,353 / 3,163 | |
+| Slope of change in defense on change in teammate strength | +0.481 | +0.403 to +0.561 | +0.396 | +0.276 to +0.545 |
+| Same, total score | +0.454 | +0.283 to +0.598 | +0.369 | +0.188 to +0.562 |
+| Same, offense | −0.028 | −0.165 to +0.101 | −0.027 | −0.166 to +0.129 |
+| Same, team-defense term (points per 100) | +0.370 | +0.323 to +0.417 | +0.286 | +0.225 to +0.355 |
+| Stay-versus-move gap in year-to-year correlation | 0.202 | | 0.162 | |
+
+The teammate effect is present in the held-out seasons at a similar size. It is a property of the scores, not of the seasons it was first measured on.
+
+## Outcome of the teammate-strength review
+
+**Finding.** REIGN 3 scores rise when a player joins stronger teammates, by about 0.4 to 0.5 score points for each point per 100 possessions of teammate strength (one standard deviation of teammate strength is 1.1). Nearly all of it runs through the team-defense term: every player receives a minutes-scaled slice of his team's whole defensive rating, including what his teammates earned. Offense as a whole is not sensitive, though its parts are: with stronger teammates a player plays fewer minutes, has fewer assists and turnovers, scores a little less and shoots more efficiently, and these largely cancel. The on-off adjustment is not sensitive at its current weight.
+
+**Adjusted:** nothing. Scores are identical to those before this review (the preview file's checksum is unchanged).
+
+**Tried and rejected**
+1. One correction size for every era: under-corrects before 1973-74, slightly over-corrects from 1996-97, skipped playoff rows.
+2. Era-specific sizes on a z-scored strength, playoffs included: removes the effect from the team term in every period, but magnifies noise in 1949-50 to 1952-53, where there is nothing individual to measure teammates' defense with, and so breaks the decade guardrail.
+
+**Injuries and recent seasons, as built.** Teammates are rated on their previous three seasons, minutes-weighted, so one injury-shortened year does not define a teammate; each teammate counts for the minutes he actually played this season. What the repo cannot see is a teammate playing hurt, or which games an injury overlapped.
+
+**Ready to run, as a decision for the owner.** The two reviews together describe a version that fixes each flaw found: the round 2 correction, not applied before 1953-54 (where teammates' defensive strength cannot be measured), with the middle-period size taken from the level slope, judged on signed slopes and on the team term's own slope instead of the defense total. On the reviewers' numbers it would bring the decade range to about 2.0 (from 2.33) and cut the team term's sensitivity by roughly two thirds to five sixths in every period, with no loss of portability. It has not been run as a pre-registered round, because the stopping rule ended the review first.
+
+**Still unsupported or out of reach**
+- Roster-level strength does not know who shared the floor. Lineup data would separate a player from the specific teammates he always played beside, and would allow an adjusted plus-minus as a direct test.
+- Before 1996-97 there is no on-off, so portability (metric a) cannot be checked for any correction in those seasons; before 1953-54 teammates' defense cannot be measured at all.
+- The offense-side effects (minutes, ball-handling, efficiency) were measured but not tested for correction.
+- Channels 2 (on-off) and 4 (minutes) from the brief were not reached as rounds; round 0 measured them: on-off shows no sensitivity, minutes shows a clear one (−0.24 to −0.33 standardized).
