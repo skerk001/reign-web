@@ -137,7 +137,7 @@ export default function Players({ initialPlayer, onCompare, onPlayerChange }) {
             <p className="note">Rank is by best single regular season. The line traces REIGN across the career.</p>
           </div>
           <ul className="pl-grid">
-            {featuredData.map(c => (
+            {[...featuredData].sort((a, b) => a.rank - b.rank).map(c => (
               <li key={c.name}>
                 <button className="pl-item" onClick={() => setSelected(c.name)}>
                   <span className="pl-item-rank num">{c.rank}</span>
@@ -367,7 +367,7 @@ function CareerChart({ rs, peak }) {
   });
   return (
     <div className="cc-scroll" tabIndex={0} role="group" aria-label="Career chart, one bar per regular season">
-      <div className="cc" style={{ minWidth: rs.length * 28 }}>
+      <div className="cc" style={{ minWidth: rs.length * 28, maxWidth: Math.max(rs.length * 72, 320) }}>
         <div className="cc-cols">
           {cols.map(({ r, o, d, pos }) => {
             const isPeak = r === peak;

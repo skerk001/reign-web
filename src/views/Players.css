@@ -29,11 +29,11 @@
 .prof-name { overflow-wrap: anywhere; }
 .prof-meta { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--on-black-2); font-size: 0.9375rem; }
 
-.prof-stats { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--black-line); display: flex; flex-wrap: wrap; gap: 20px 56px; }
+.prof-stats { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--black-line); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 56px; }
 .prof-stat { display: flex; flex-direction: column; }
 .prof-stat dd { font-size: 2.25rem; font-stretch: var(--w-display); font-weight: 800; line-height: 1; }
 .prof-stat dt { order: 2; margin-top: 6px; font-size: 0.8125rem; color: var(--on-black-2); }
-.prof-stat.lead dd { font-size: 3.5rem; color: var(--gold); margin-top: -1.25rem; }
+.prof-stat.lead dd { font-size: 3.5rem; color: var(--gold); }
 .prof-stat.off dd { color: #ff8a75; }
 .prof-stat.def dd { color: #8fb1ff; }
 
@@ -103,7 +103,7 @@
   .prof-stats { margin-top: 24px; gap: 18px 28px; }
   .prof-stat dd { font-size: 1.75rem; }
   .prof-stat.lead { flex-basis: 100%; }
-  .prof-stat.lead dd { font-size: 3rem; margin-top: 0; }
+  .prof-stat.lead dd { font-size: 3rem; }
   .prof-honors { grid-template-columns: minmax(0, 1fr); }
   /* Season stays put while the numbers scroll under it. */
   .sl .sl-yr { position: sticky; left: 0; background: var(--paper); z-index: 1; box-shadow: 1px 0 0 var(--line); }

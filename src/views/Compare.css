@@ -62,7 +62,7 @@
 .cmp-bar-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px; gap: 12px; align-items: center; font-size: 0.875rem; }
 .cmp-bar-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmp-bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.cmp-bar-fill { height: 22px; flex: none; max-width: calc(100% - 56px); }
+.cmp-bar-fill { height: 22px; flex: none; width: calc((100% - 64px) * var(--p, 0)); min-width: 2px; }
 .cmp-bar-val { font-weight: 600; white-space: nowrap; }
 .cmp-bar-row.win .cmp-bar-val { font-weight: 800; }
 .cmp-bar-years { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -83,7 +83,17 @@
 .cmp-skill-name { font-size: 1.5rem; }
 .cmp-skill-win { margin: 4px 0 14px; }
 
+/* ── Image export (see exportPng): normal-width type, smaller display sizes ── */
+.cmp-exporting { padding: 8px 32px 40px; }
+.cmp-exporting, .cmp-exporting * { font-stretch: 100% !important; font-variant-numeric: normal !important; letter-spacing: 0 !important; }
+.cmp-exporting .h2 { font-size: 1.375rem; }
+.cmp-exporting .cmp-tally { font-size: 2.75rem; }
+.cmp-exporting .cmp-ph-name { font-size: 1.125rem; }
+
 @media (max-width: 720px) {
+  .cmp-tick { font-size: 20px; }
+  .cmp-peak-label { font-size: 22px; }
+  .cmp-traj-svg { min-width: 560px; }
   .cmp-slot { flex-basis: 100%; max-width: none; }
   .cmp-third { width: 100%; justify-content: center; }
   .cmp-export { margin-left: 0; }

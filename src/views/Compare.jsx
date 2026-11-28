@@ -380,7 +380,7 @@ function PeakBars({ players, seasons, stretches3, stretches5, seasonType, useOpp
                   <div className={`cmp-bar-row${isWinner ? ' win' : ''}`} key={name}>
                     <span className="cmp-bar-name">{lastName(name)}</span>
                     <span className="cmp-bar-track">
-                      <span className="cmp-bar-fill" style={{ width: `${pct}%`, background: PLAYER_COLORS[i] }} />
+                      <span className="cmp-bar-fill" style={{ '--p': pct / 100, background: PLAYER_COLORS[i] }} />
                       <span className="cmp-bar-val num">{d ? formatReign(val) : 'No data'}</span>
                     </span>
                     <span className="cmp-bar-years num">{d?.years || ''}</span>
@@ -589,8 +589,8 @@ function RadarOverlay({ players, seasons, seasonType, stretches3, stretches5, us
 
   return (
     <div>
-      <div className="seg cmp-skill-seg" role="group" aria-label="Span">
-        {[['peak', 'Best season'], ['3yr', 'Best 3 years'], ['5yr', 'Best 5 years'], ['career', 'Career']].map(([w, l]) => (
+      <div className="seg cmp-skill-seg" role="group" aria-label="Best stretch of">
+        {[['peak', 'Best season'], ['3yr', '3 years'], ['5yr', '5 years'], ['career', 'Career']].map(([w, l]) => (
           <button key={w} aria-pressed={radarWindow === w} onClick={() => setRadarWindow(w)}>{l}</button>
         ))}
       </div>
@@ -718,7 +718,12 @@ export default function Compare({ initialPlayer, initialCompare, onClearInitial,
     if (!el) return;
     try {
       const html2canvas = (await import('html2canvas')).default;
-      const canvas = await html2canvas(el, { backgroundColor: '#ffffff', scale: 2, useCORS: true });
+      // html2canvas can't draw the font's width axis, so the copy it captures is
+      // switched to normal-width type (.cmp-exporting) and laid out at desktop width.
+      const canvas = await html2canvas(el, {
+        backgroundColor: '#ffffff', scale: 2, useCORS: true, windowWidth: 1280,
+        onclone: doc => doc.getElementById('cmp-export-zone')?.classList.add('cmp-exporting'),
+      });
       const link = document.createElement('a');
       link.download = `REIGN_${activePlayers.join('_vs_')}.png`;
       link.href = canvas.toDataURL('image/png');
