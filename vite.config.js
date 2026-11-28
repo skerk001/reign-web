@@ -3,7 +3,13 @@ import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
 
 // https://vite.dev/config/
+// BASE_PATH is the folder the site is served from. GitHub Pages serves a
+// project site from /<repository>/ (set by .github/workflows/deploy-pages.yml);
+// everywhere else it is the root.
+const base = (process.env.BASE_PATH || '').replace(/\/+$/, '') + '/'
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     // Emits bundle-stats.html (project root, gitignored — not deployed) after each

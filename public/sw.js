@@ -20,7 +20,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   // Only cache data files
-  if (url.pathname.startsWith('/data/') && url.pathname.endsWith('.json')) {
+  if (url.pathname.includes('/data/') && url.pathname.endsWith('.json')) {
     event.respondWith(
       caches.match(event.request).then(cached => {
         // Return cached, but also update in background (stale-while-revalidate)

@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react';
 
 const cache = {};
 
+// Data paths are written from the site root ('/data/x.json'); the site itself
+// may be served from a sub-folder (GitHub Pages), which BASE_URL carries.
+const url = path => import.meta.env.BASE_URL + path.replace(/^\//, '');
+
 export function useJSON(path) {
   const [data, setData] = useState(cache[path] || null);
   const [loading, setLoading] = useState(!!path && !cache[path]);
@@ -14,7 +18,7 @@ export function useJSON(path) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(path)
+    fetch(url(path))
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then(d => { cache[path] = d; if (!cancelled) { setData(d); setLoading(false); } })
       .catch(e => {
@@ -70,7 +74,7 @@ function fetchAllSeasons() {
   if (allSeasonsPromise) return allSeasonsPromise;
   allSeasonsPromise = Promise.all(ERA_FILES.map(f => {
     if (cache[f]) return Promise.resolve(cache[f]);
-    return fetch(f).then(r => r.json()).then(d => { cache[f] = d; return d; });
+    return fetch(url(f)).then(r => r.json()).then(d => { cache[f] = d; return d; });
   })).then(arrays => {
     const merged = dedupeSeasons(arrays.flat());
     allSeasonsCache = merged;

@@ -235,7 +235,7 @@ export default function Methodology() {
               Eras</cite> by Samir Kerkar of Courtside Analytics, describes the earlier formula, which this
               version replaces.
             </p>
-            <p><a className="btn ghost" href="/REIGN_Methodology_Paper.pdf" target="_blank" rel="noopener noreferrer">Read the paper on the earlier formula</a></p>
+            <p><a className="btn ghost" href={`${import.meta.env.BASE_URL}REIGN_Methodology_Paper.pdf`} target="_blank" rel="noopener noreferrer">Read the paper on the earlier formula</a></p>
             <dl className="mth-facts">
               {facts.map(([n, l]) => (
                 <div key={l}>

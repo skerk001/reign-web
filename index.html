@@ -22,7 +22,7 @@
          the full 4 era files (~4MB gz) load on demand for Players/Compare/Eras,
          so preloading them here would defeat the slim-index optimization.
          crossorigin matches useJSON's fetch() so the preload is reused, not duplicated. -->
-    <link rel="preload" as="fetch" type="application/json" crossorigin href="/data/rankings.json" />
+    <link rel="preload" as="fetch" type="application/json" crossorigin href="%BASE_URL%data/rankings.json" />
   </head>
   <body>
     <div id="root"></div>
