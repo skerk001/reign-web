@@ -613,3 +613,24 @@ What stands:
 - The third review identifies why the question cannot be settled with this data: with roster-level strength, a correction can always remove the measured association, but showing that it makes the score a better measure of the player needs evidence that is free to go either way, and none of the available checks (portability, year-to-year stability across a move, prediction of the next team's defense) moved.
 
 What it would take: lineup or stint data, to compute an adjusted plus-minus as an independent target and to rate teammates by who actually shared the floor.
+
+# Harness addition: the team before-and-after metric
+
+Added to `scripts/reign3_audit.py` at the owner's request, as metric **t**, alongside a, b and c. It is reported by the baseline run, by `compare()` for any change, and by the lockbox report.
+
+- *What it measures.* For players who changed teams between two full seasons (40+ games each, not traded mid-season), the correlation between this season's score, scaled by minutes played, and the new team's change in net rating minus the old team's.
+- *Regression to the mean.* Each team's change is taken beyond what its previous rating predicts. Team net rating carries over at 0.67 from one season to the next, so good teams slip and poor teams recover whoever comes or goes, and stars tend to leave good teams. Without this step the metric credits players for that drift.
+- *Why it matters.* Team ratings exist from 1950-51. This is the only metric that can judge a change in how seasons before 1996-97 are scored.
+
+Baseline, non-lockbox seasons, shipped engine:
+
+| | t | 95% | Moves |
+|---|---|---|---|
+| All seasons | +0.192 | +0.122 to +0.254 | 1,186 |
+| 1950-51 to 1972-73 | +0.119 | −0.187 to +0.357 | 71 |
+| 1973-74 to 1995-96 | +0.159 | +0.034 to +0.289 | 276 |
+| From 1996-97 | +0.216 | +0.149 to +0.295 | 839 |
+
+A first look, run on every season without the regression-to-the-mean step, gave +0.23 overall and +0.19 before 1973-74 with an interval that excluded zero. With the step and without the lockbox seasons, the earliest period is positive but not distinguishable from zero on 71 moves. The earlier reading overstated it.
+
+Limits: few players moved between full seasons before free agency, so the early sample will stay small; a move changes more than one player on both teams; and the metric is about as noisy as metric a (interval about 0.13 wide), so only large changes will register.

@@ -15,6 +15,11 @@ Primary metrics, each with a season-clustered bootstrap:
      even-season weights (Pearson).
      The team-defense share and on-off nudge are excluded: both contain team
      results, so including them would be circular.
+  t  team before-and-after: for players who changed teams, this season's
+     score (scaled by minutes played) vs the new team's change in net rating
+     minus the old team's, each taken beyond what its previous rating alone
+     predicts (Pearson). Team ratings exist from 1950-51, so this is the one
+     metric that reaches seasons before on-off data (1996-97).
 Guardrails d, e, f are computed by guardrails().
 """
 import csv
@@ -100,6 +105,7 @@ class Model:
         # c: team additivity on test seasons
         c = self._teams(rs, lambda r: box(r, wb))
         self.A, self.B, self.C = (np.array(v, float) for v in (a, b, c))
+        self.T = np.array(self._moves(rs, lockbox), float)
         self.scores = {k: r['r3'] for k, r in rs.items()}
 
     def _teams(self, rs, value):
@@ -136,10 +142,46 @@ class Model:
                 o[2] -= my
         return out
 
+    def _moves(self, rs, lockbox):
+        """Rows (season, score x minutes share, new team's change - old team's
+        change) for players who moved between two full seasons. Each team's
+        change is the part its previous net rating does not predict: good
+        teams slip and bad teams recover whoever comes or goes, and stars
+        tend to leave good teams."""
+        net = {}
+        for t in csv.DictReader(open(os.path.join(R.INPUTS, 'team_ratings.csv'), encoding='utf-8')):
+            if t['o_rtg'] not in ('NA', ''):
+                net[(t['abbreviation'], int(t['season']) - 1)] = float(t['o_rtg']) - float(t['d_rtg'])
+        ok2 = (lambda y: LOCK(y) or LOCK(y + 1)) if lockbox else (lambda y: self.ok(y) and self.ok(y + 1))
+        # year-to-year persistence of team net rating, from the same seasons
+        pairs = [(v, net[(c, y + 1)]) for (c, y), v in net.items() if (c, y + 1) in net and ok2(y)]
+        x = np.array([p[0] for p in pairs]); z = np.array([p[1] for p in pairs])
+        rho = float((x * z).sum() / (x * x).sum()) if len(pairs) else 1.0
+        self.team_persistence = rho
+        beyond = lambda c, y: net[(c, y + 1)] - rho * net[(c, y)]
+        out, shares = [], []
+        for (n, y), r in rs.items():
+            nx = rs.get((n, y + 1))
+            if (not nx or not ok2(y) or not R.qualified(r) or not R.qualified(nx)
+                    or R.is_combined(r.get('team')) or R.is_combined(nx.get('team'))
+                    or (R.num(r.get('gp')) or 0) < 40 or (R.num(nx.get('gp')) or 0) < 40):
+                continue
+            t0, t1 = R.canon(r['team'], y), R.canon(nx['team'], y + 1)
+            if t0 == t1 or any(k not in net for k in ((t0, y), (t0, y + 1), (t1, y), (t1, y + 1))):
+                continue
+            share = ((R.num(r['min']) or 0) * r['gp'] + (R.num(nx['min']) or 0) * nx['gp']) / 2
+            out.append([y, r['r3'][2] * share, beyond(t1, y) - beyond(t0, y)])
+            shares.append(share)
+        m = sum(shares) / len(shares) if shares else 1.0
+        for o in out:
+            o[1] /= m
+        return out
+
     def metrics(self):
         return {'a': spearman(self.A[:, 1], self.A[:, 2]), 'b': spearman(self.B[:, 1], self.B[:, 2]),
                 'c': pearson(self.C[:, 1], self.C[:, 2]),
-                'n': (len(self.A), len(self.B), len(self.C))}
+                't': pearson(self.T[:, 1], self.T[:, 2]),
+                'n': (len(self.A), len(self.B), len(self.C), len(self.T))}
 
 
 RAW = {}
@@ -172,7 +214,7 @@ def _boot(models, key, fn):
 def compare(base, new):
     """Scorecard for `new` against `base`, with 95% paired intervals."""
     res = {}
-    for key, fn in (('A', spearman), ('B', spearman), ('C', pearson)):
+    for key, fn in (('A', spearman), ('B', spearman), ('C', pearson), ('T', pearson)):
         bb, nn = _boot([base, new], key, fn)
         d = nn - bb
         res[key.lower()] = {
@@ -187,7 +229,7 @@ def compare(base, new):
 
 def show(res, label=''):
     print(label)
-    for k in 'abc':
+    for k in 'abct':
         v = res[k]
         print(f"  {k}: {v['base']:.4f} -> {v['new']:.4f}   diff 95% [{v['diff_ci'][0]:+.4f}, {v['diff_ci'][1]:+.4f}]  {v['verdict']}"
               f"   (new 95% [{v['new_ci'][0]:.3f}, {v['new_ci'][1]:.3f}])")
@@ -263,7 +305,7 @@ def lockbox_report(rows):
     for name, m in (('non-lockbox', inside), ('LOCKBOX', locked)):
         mt = m.metrics()
         print(name, 'n', mt['n'])
-        for k, key, fn in (('a', 'A', spearman), ('b', 'B', spearman), ('c', 'C', pearson)):
+        for k, key, fn in (('a', 'A', spearman), ('b', 'B', spearman), ('c', 'C', pearson), ('t', 'T', pearson)):
             lo, hi = boot_ci(m, key, fn)
             print(f'  {k}: {mt[k]:.4f}  95% [{lo:.3f}, {hi:.3f}]')
     # guardrails d and e on the full data, one-season gaps
@@ -289,4 +331,11 @@ if __name__ == '__main__':
     print('weights', {k: round(v, 3) for k, v in base.w.items()}, 'n_cal', base.n_cal)
     print(base.metrics())
     show(compare(base, base), 'self-comparison (interval widths)')
+    print('team persistence used for metric t: %.3f' % base.team_persistence)
+    for lab, lo, hi in (('1950-51 to 1972-73', 1950, 1972), ('1973-74 to 1995-96', 1973, 1995), ('from 1996-97', 1996, 2100)):
+        sub = base.T[(base.T[:, 0] >= lo) & (base.T[:, 0] <= hi)]
+        if len(sub) >= 30:
+            bs = [pearson(sub[i, 1], sub[i, 2]) for i in
+                  (np.random.default_rng(RNG_SEED + k).integers(0, len(sub), len(sub)) for k in range(400))]
+            print(f'  t {lab}: {pearson(sub[:, 1], sub[:, 2]):+.3f}  95% [{np.percentile(bs, 2.5):+.3f}, {np.percentile(bs, 97.5):+.3f}]  n={len(sub)}')
     show_guard(guardrails(base), 'guardrails')
