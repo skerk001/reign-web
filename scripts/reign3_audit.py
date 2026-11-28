@@ -149,7 +149,7 @@ def load():
     for era in ('classic', 'modern'):
         RAW[era] = json.load(open(os.path.join(R.DATA, f'seasons_{era}.json')))
     rows = R.load_rows()
-    R.prepare(rows, R.load_team_def(), R.load_on_off())
+    R.prepare(rows, R.load_team_def(), R.load_on_off(), R.load_positions())
     return rows
 
 

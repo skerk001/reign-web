@@ -26,6 +26,9 @@ MODEL
      (before 1996-97) assists are shrunk toward league average by a declared
      factor (RELIABILITY). Extreme values compress most; average seasons do
      not move. The sizes are declared, not measured.
+     Before 1973-74, rebounds are measured against players at the same
+     listed position (POS_REL_REB), since they are the only individual
+     defensive stat of that era. Owner decision.
   4. Weights come from impact, not opinion. The box-score weights are the
      coefficients of a minutes-weighted regression of net on-off on the
      z-scores, over every 1996+ regular season. Sign guardrails only
@@ -97,6 +100,13 @@ RELIABILITY = {
     'ast': {1984: .92, 1996: 1.0},
 }
 RELIABILITY['dreb'] = RELIABILITY['oreb'] = RELIABILITY['reb']
+
+# Before 1973-74 rebounds are the only individual defensive stat, and centres
+# collect them by position as much as by skill. With POS_REL_REB on, a season
+# before 1973-74 has its rebounds measured against players at the same listed
+# position (centre, forward, guard) instead of the whole league. Owner
+# decision; positions from scripts/inputs/positions_pre1973.csv.
+POS_REL_REB = True
 
 TEAM_DEF_SHARE = 0.30   # share of DEF spread from team defense, 1973-74 on
 TEAM_DEF_SHARE_EARLY = 0.50   # before steals and blocks exist
@@ -288,6 +298,13 @@ def load_on_off():
     return out
 
 
+def load_positions():
+    """(normalized name, start_year) -> 'C' | 'F' | 'G' for seasons before 1973-74."""
+    path = os.path.join(INPUTS, 'positions_pre1973.csv')
+    return {(r['player_key'], int(r['season']) - 1): r['pos']
+            for r in csv.DictReader(open(path, encoding='utf-8'))}
+
+
 def team_z(team_def, team, year):
     for code in [team] + TEAM_ALIAS.get(team, []):
         if (code, year) in team_def:
@@ -299,7 +316,7 @@ def is_combined(team):
     return bool(re.fullmatch(r'\dTM|TOT', team or ''))
 
 
-def prepare(rows, team_def, on_off):
+def prepare(rows, team_def, on_off, positions=None):
     """Attach raw features to each row (None where a stat did not exist)."""
     for r in rows:
         y, f = r['year'], {}
@@ -343,6 +360,7 @@ def prepare(rows, team_def, on_off):
                           or any(s[0] in [r.get('team')] + TEAM_ALIAS.get(r.get('team'), []) for s in splits)):
                 r['_onoff'] = (whole[0][1], whole[0][2])
         r['_f'] = f
+        r['_pos'] = (positions or {}).get(key) if y < FIRST['stl'] else None
     return rows
 
 
@@ -384,6 +402,9 @@ def standardize(rows):
             for s in Z_STATS:
                 p[s] = mean_sd([r['_f'][s] for r in pool if r['_f'].get(s) is not None])
             p['eff'] = mean_sd([r['_f']['_eff_w'] for r in pool if r['_f']['_eff_w'] is not None])
+            for g in 'CFG':   # same-position rebound pools, pre-1973-74 seasons only
+                p[('reb', g)] = mean_sd([r['_f']['reb'] for r in pool
+                                         if r.get('_pos') == g and r['_f'].get('reb') is not None])
             params[y] = p
         for r in sub:
             y = min(max(r['year'], years[0]), years[-1])
@@ -393,6 +414,8 @@ def standardize(rows):
             vals['eff'] = f['scor'] * (1 - lg / f['_ts']) if lg and f['_ts'] and f['scor'] is not None else None
             for s in ['eff'] + Z_STATS:
                 v, ms = vals.get(s), p.get(s)
+                if s == 'reb' and POS_REL_REB and r.get('_pos') and p.get(('reb', r['_pos'])):
+                    ms = p[('reb', r['_pos'])]
                 if v is None or ms is None:
                     z[s] = None
                 else:
@@ -580,7 +603,7 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
 
 def run(rows=None, verbose=False):
     rows = rows or load_rows()
-    prepare(rows, load_team_def(), load_on_off())
+    prepare(rows, load_team_def(), load_on_off(), load_positions())
     list(standardize(rows))
     weights, n = calibrate(rows, verbose=verbose)
     info = score(rows, weights)
@@ -754,6 +777,10 @@ def report(rows, info, val):
           'This version follows the audit recorded in [`REIGN_3_AUDIT_LOG.md`](REIGN_3_AUDIT_LOG.md): assists before '
           '1996-97 are now shrunk for scorekeeper reliability, and seasons split by a mid-season trade are scored as '
           'one season. Four further changes were tested against a pre-declared scorecard and rejected.', '',
+          'Three owner decisions made after the audit are also in: assist trust before 1996-97 set to 0.92, rebound '
+          'trust before 1973-74 lowered to 0.70–0.80, and rebounds before 1973-74 measured against players at the same '
+          'listed position. The last one moves centres up by about 1.2 points between 1972-73 and 1973-74, when it '
+          'switches off; see the log.', '',
           '## Weights', '',
           f"Fitted once, on {info['n_cal']:,} regular seasons from {season(CAL_YEARS[0])} to "
           f"{season(CAL_YEARS[1])}: a minutes-weighted regression of net on-off per 100 possessions on "

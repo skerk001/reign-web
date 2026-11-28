@@ -323,3 +323,12 @@ The owner lowered rebound trust before 1973-74 from 0.80–0.90 to 0.70 (1950-51
 - Top rebounders of 1950-51 to 1972-73 now lose 0.37 on average against no shrinkage (was 0.22).
 - No cliff at the join: the same players' average change from 1972-73 to 1973-74 is +0.24, as before (normal range 1.11). From 1973-74 the engine uses the offensive and defensive split, so the factor's own step from 0.80 to 0.90 does not appear in scores.
 - The 99th-percentile range across decades narrows from 2.0 to 1.8 (1960s 18.6 → 18.4, 1950s 18.3 → 18.1).
+
+## After the audit: owner decision on position-relative rebounds before 1973-74
+
+Before 1973-74 a season's rebounds are now measured against players at the same listed position (centre, forward or guard) rather than the whole league. An owner decision, not an audit result; it was not run through the scorecard, which cannot see any season before 1996-97.
+
+- *Data.* Listed positions from `Player Totals.csv`, sumitrodatta/bball-reference-datasets (raw.githubusercontent.com, retrieved 2026-11-28, no licence file; data originates from Basketball-Reference). Trimmed to `scripts/inputs/positions_pre1973.csv` (season, player key, position group). Coverage of qualified regular seasons: complete from 1951-52; 54 of 112 in 1950-51, where players without a listed position stay league-relative. Rebounds were not recorded before 1950-51.
+- *Effect, against league-relative rebounds.* Centres from 1950-51 to 1972-73 fall 0.96 on average (0.70 for seasons at +15 or more); forwards fall 0.32; guards rise 0.71 (0.97 for seasons at +15 or more). All of it is in the defensive score. No season from 1975-76 on moves by more than 0.02.
+- *Guardrails.* 99th-percentile range across decades stays 1.8 (1950s 18.1 → 17.3, 1970s 17.5 → 17.9). The all-player change from 1972-73 to 1973-74 is +0.27 (normal range 1.11).
+- **Flag: a jump by position at 1973-74.** The rule switches off in one season. Centres who played both years rise 2.36 on average across that boundary, against 1.12 without the rule, so about 1.2 points of a centre's rise in 1973-74 is the rule ending, not the player. Guards go the other way by about 0.7. Two ways to remove it: phase the rule out over several seasons, or apply position-relative rebounds in every era (which would change modern scores and needs the scorecard).
