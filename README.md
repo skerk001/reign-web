@@ -80,7 +80,9 @@ npm run build
 
 Output goes to `dist/`. Works with Vercel, Netlify, or any static hosting.
 
-**Vercel (recommended):** Push to GitHub, import in Vercel, deploy. No config needed.
+**GitHub Pages:** `.github/workflows/deploy-pages.yml` builds and publishes on every push to `main` and after each nightly data refresh. Turn it on once under Settings → Pages → Source: "GitHub Actions". The site is served from `/reign-web/`; the workflow passes that folder to the build as `BASE_PATH`.
+
+**Vercel or Netlify:** Push to GitHub, import the repository, deploy. No config needed.
 
 ## Data
 
