@@ -45,7 +45,6 @@ function PlayerSlot({ index, selectedName, allNames, allPlayerPeaks, onSelect, o
   return (
     <div className="cmp-slot">
       <label className="cmp-slot-label" htmlFor={id}>
-        <i className="cmp-key" style={{ background: PLAYER_COLORS[index] }} aria-hidden="true" />
         Player {index + 1}
       </label>
       <div className="cmp-slot-box">
