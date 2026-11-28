@@ -299,3 +299,19 @@ The brief says to revert an accepted change the lockbox contradicts. The assist 
 - Everything the scorecard measures comes from 1996-97 on. No part of it can judge how seasons before then are scored.
 
 **Leads for a future run**, each needing its own pre-registration: position-relative rebounds, blocks and assists using listed positions (available for every season); play-by-play inputs at a reduced weight judged on team additivity; an adjusted plus-minus computed in the repo from raw stints, if the stint archives can be reached.
+
+## After the audit: owner decision on the assist factor
+
+The owner set the assist factor to 0.92 (through 1984-85, rising to 1.0 at 1996-97) in place of 0.85. This is an owner decision made after the lockbox was opened, not an audit result. On the full data the 99th-percentile range across decades is now 2.0 (16.6 in the 1940s to 18.6 in the 1960s), at the guardrail's limit.
+
+How much each shrinkage moves the players it is aimed at (average change in REIGN for the top tenth in that stat, against no shrinkage for that stat):
+
+| Group | Shrinkage | Average change |
+|---|---|---|
+| Top passers, 1960-61 to 1984-85 | assists 0.92 | −0.33 |
+| Top rebounders, 1950-51 to 1972-73 | rebounds 0.80 to 0.90 | −0.22 |
+| Top rebounders, 1973-74 to 1984-85 | rebounds 0.90 to 1.0 | −0.12 |
+| Top shot-blockers, 1973-74 to 1989-90 | blocks 0.75 to 0.85 | −0.52 |
+| Top in steals, 1973-74 to 1989-90 | steals 0.75 to 0.85 | −0.69 |
+
+Blocks and steals were not recorded before 1973-74, so big men of the 1950s and 60s are touched only by the rebound factor.

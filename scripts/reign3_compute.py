@@ -90,9 +90,9 @@ RELIABILITY = {
     'stl': {1973: .75, 1990: .85, 2001: 1.0},
     'blk': {1973: .75, 1990: .85, 2001: 1.0},
     'reb': {1950: .80, 1973: .90, 1985: 1.0},
-    # Assists: generous home scoring before play-by-play. 0.85 through
+    # Assists: generous home scoring before play-by-play. 0.92 through
     # 1984-85, then a ramp to full trust at 1996-97 so no season sees a step.
-    'ast': {1984: .85, 1996: 1.0},
+    'ast': {1984: .92, 1996: 1.0},
 }
 RELIABILITY['dreb'] = RELIABILITY['oreb'] = RELIABILITY['reb']
 
