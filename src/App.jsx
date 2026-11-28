@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import Nav from './components/Nav';
 import Loading from './components/Loading';
 import Rankings from './views/Rankings';
-import './index.css';
 
 // Lazy-load non-landing views so the initial bundle ships only Rankings + React.
 // The large Compare/Players/Viz views load on demand per tab.
