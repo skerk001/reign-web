@@ -322,8 +322,30 @@ def is_combined(team):
     return bool(re.fullmatch(r'\dTM|TOT', team or ''))
 
 
+# Regular seasons still in progress. A season is provisional while it is the
+# latest one on file and has no playoff rows yet. Provisional seasons are
+# scored, but stay out of the league pools and the scale's anchors, so a
+# half-played season cannot shift the scores of finished ones night by night.
+PROVISIONAL = set()
+
+
+def provisional_years(rows):
+    rs_years = {r['year'] for r in rows if r['type'] == 'RS'}
+    if not rs_years:
+        return set()
+    latest = max(rs_years)
+    return set() if any(r['type'] == 'PO' and r['year'] == latest for r in rows) else {latest}
+
+
+def in_pool(r):
+    """Qualified, and from a season that is complete."""
+    return qualified(r) and not (r['type'] == 'RS' and r['year'] in PROVISIONAL)
+
+
 def prepare(rows, team_def, on_off, positions=None):
     """Attach raw features to each row (None where a stat did not exist)."""
+    PROVISIONAL.clear()
+    PROVISIONAL.update(provisional_years(rows))
     for r in rows:
         y, f = r['year'], {}
         pts, fga, fta = num(r.get('pts')), num(r.get('fga')), num(r.get('fta'))
@@ -392,7 +414,7 @@ def standardize(rows):
         sub = [r for r in rows if r['type'] == stype]
         by = defaultdict(list)
         for r in sub:
-            if qualified(r):
+            if in_pool(r):
                 by[r['year']].append(r)
         years = sorted(by)
         params = {}
@@ -687,7 +709,7 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
             r['_def_box'] = sum(weights[s] * z0(r, s) for s in DEF_STATS)
         else:   # only total rebounds exist (from 1950-51); nothing before
             r['_def_box'] = weights['dreb'] * z0(r, 'reb')
-    modern = [r for r in rows if r['type'] == 'RS' and r['year'] >= CAL_YEARS[0] and qualified(r)
+    modern = [r for r in rows if r['type'] == 'RS' and r['year'] >= CAL_YEARS[0] and in_pool(r)
               and (fit_ok is None or fit_ok(r['year']))]
     # The minutes term belongs to both ends: divided by the declared split, or,
     # with off_spread=None, in proportion to the spread of each end's box terms.
@@ -733,7 +755,7 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
         sub = [r for r in rows if r['type'] == stype]
         by = defaultdict(list)
         for r in sub:
-            if qualified(r):
+            if in_pool(r):
                 by[r['year']].append(r)
         years = sorted(by)
         par = {}
@@ -747,7 +769,7 @@ def score(rows, weights, share=TEAM_DEF_SHARE, share_early=TEAM_DEF_SHARE_EARLY,
             r['_dz'] = s_def * (r['_def_c'] - md) / sd
             r['_wsd'] = (so, sd)   # window spreads, for adjustments made after scoring
     # 5. one affine map for every season, anchored on qualified regular seasons
-    pooled = [r['_oz'] + r['_dz'] for r in rows if r['type'] == 'RS' and qualified(r)
+    pooled = [r['_oz'] + r['_dz'] for r in rows if r['type'] == 'RS' and in_pool(r)
               and (fit_ok is None or fit_ok(r['year']))]
     med, p99 = quantile(pooled, .5), quantile(pooled, .99)
     B = (SCALE_P99 - SCALE_MEDIAN) / (p99 - med)
