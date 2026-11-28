@@ -3,25 +3,22 @@ import { formatReign } from '../utils/format';
 import { normalize } from '../utils/fuzzySearch';
 import { useJSON, useAllSeasons } from '../hooks/useData';
 import { PlayerCrest } from '../components/PlayerArt';
-import { reignBg, offBg, defBg, relTsBg, needsDark, clutchBg as clutchPMBg } from '../utils/heatmap';
+import { reignBg, offBg, defBg, relTsBg, heatStyle, goldBg, clutchBg as clutchPMBg } from '../utils/heatmap';
+import { ERAS, eraYears } from '../utils/eras';
 import HeatLegend from '../components/HeatLegend';
 import EraBadge from '../components/EraBadge';
+import Succession from '../components/Succession';
 import Loading, { LoadError } from '../components/Loading';
 import './Rankings.css';
 
 const ERA_OPTIONS = ['All', 'Pioneer', 'Legacy', 'Classic', 'Modern'];
 
-const Arrow = ({ active, dir }) => (
-  <span className={`sort-arrow${active ? ' on' : ''}`}>{active ? (dir === 'desc' ? '▼' : '▲') : '▼'}</span>
-);
-
 function fmtPct(v) { if (v == null) return '—'; if (v <= 1) return (v * 100).toFixed(1); return Number(v).toFixed(1); }
 function fmtStat(v) { if (v == null) return '—'; return Number(v).toFixed(1); }
+const signed = (v, d = 1) => (v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(d));
 
-function HeatTd({ v, bgFn, children, cls }) {
-  const bg = bgFn(v);
-  const color = needsDark(bg) ? '#08090A' : '#fff';
-  return <td className={cls || ''} style={{background: bg, color}}>{children}</td>;
+function HeatTd({ v, bgFn, children, cls = '' }) {
+  return <td className={`heat ${cls}`} style={heatStyle(bgFn(v))}>{children}</td>;
 }
 
 // Initial leaderboard state from the URL, so filtered views are shareable
@@ -214,241 +211,201 @@ export default function Rankings({ onPlayerClick }) {
 
   const loadError = errIndex || (needFullSeasons && errFull) || (stretchPath && errStretch) || (needCareerClutch && errClutch);
   if (loadError) {
-    return <LoadError message="Couldn't load the leaderboard data."
+    return <LoadError message="Couldn't load the leaderboard."
       onRetry={() => { retryIndex(); retryFull(); retryStretch(); retryClutch(); }} />;
   }
-  if (loading) return <Loading message="Loading leaderboard..." />;
+  if (!rankingsIndex) return <Loading message="Loading the leaderboard" />;
 
   const shown = sorted.slice(0, count);
-  const windowLabel = window === '1yr' ? 'Single Season' : window === '3yr' ? '3-Year Stretch' : window === '5yr' ? '5-Year Stretch' : 'Career Average';
-  const typeLabel = seasonType === 'RS' ? 'Regular Season' : 'Playoffs';
-  // Names link to the player profile when the parent wires up navigation.
-  const nameCell = (r) => (
-    <td className="t-name">
-      <span className="t-name-row" onClick={onPlayerClick ? () => onPlayerClick(r.name) : undefined}
-        style={onPlayerClick ? { cursor: 'pointer' } : undefined}
-        title={onPlayerClick ? `View ${r.name}'s profile` : undefined}>
-        <PlayerCrest name={r.name} team={r.team || (r.teams || [])[0]} size={28} compact className="t-crest" />
-        <span className="t-name-txt"><strong className="pn">{r.name}</strong><span className="pt">{r.team || (r.teams || []).slice(0, 3).join(' · ')}</span></span>
-      </span>
-    </td>
-  );
+  const clutch = dataView === 'clutch';
+  const unit = clutch
+    ? (clutchWindow === 'career' ? 'careers' : 'seasons')
+    : window === '1yr' ? 'seasons' : window === 'career' ? 'careers' : `${window[0]}-year stretches`;
+  const spanHead = (clutch ? clutchWindow === 'career' : window === 'career') ? 'Career' : (!clutch && window !== '1yr') ? 'Stretch' : 'Season';
+
+  // Sortable column header: a real button inside the th, with aria-sort.
+  const th = (col, label, cls = '') => {
+    const active = effectiveSortCol === col;
+    return (
+      <th className={`r sortable ${cls}`} aria-sort={active ? (sortDir === 'desc' ? 'descending' : 'ascending') : undefined}>
+        <button className="sort" onClick={() => handleSort(col)}>
+          {label}<span className="sort-arrow" aria-hidden="true">{sortDir === 'desc' ? '▼' : '▲'}</span>
+        </button>
+      </th>
+    );
+  };
+
+  const rowHead = (r, rank) => {
+    const team = r.team || (r.teams || []).slice(0, 3).join(', ');
+    return (
+      <>
+        <td className={`rk-rank r${rank === 1 ? ' first' : ''}`}><span>{rank}</span></td>
+        <td className="rk-name">
+          <button className="rk-name-btn" onClick={() => onPlayerClick?.(r.name)} title={`Open ${r.name}'s profile`}>
+            <PlayerCrest name={r.name} team={r.team || (r.teams || [])[0]} size={28} compact />
+            <span className="rk-name-txt">
+              <strong>{r.name}</strong>
+              <span className="rk-sub"><span className="rk-sub-yr">{r.yr_label}</span>{team}</span>
+            </span>
+          </button>
+        </td>
+        <td className="rk-wide num">{r.yr_label}</td>
+        <td className="rk-wide">{(r.eras || [r.era]).map(e => <EraBadge key={e} era={e} />)}</td>
+      </>
+    );
+  };
 
   return (
-    <div className="rk">
-      <div className="rk-wrap">
-        <div className="rk-header">
-          <h1 className="rk-title">REIGN Leaderboard</h1>
-          <p className="rk-desc">
-            {sorted.length.toLocaleString()} entries · {typeLabel} · {windowLabel}
-          </p>
+    <div className="page rk">
+      <Succession rows={rankingsIndex} onPlayerClick={onPlayerClick} />
+
+      <div className="wrap">
+        <div className="section-head rk-head">
+          <h2 className="h2">Leaderboard</h2>
+          <p className="note">{sorted.length.toLocaleString()} {unit}, {seasonType === 'RS' ? 'regular season' : 'playoffs'}{era !== 'All' ? `, ${era} era` : ''}</p>
         </div>
 
-        <div className="rk-controls">
-          <div className="ctrl-group">
-            <span className="ctrl-label">Data</span>
-            <div className="pills">
-              <button className={`pill tp${dataView === 'standard' ? ' on' : ''}`}
-                onClick={() => { setDataView('standard'); setSortCol('reign'); setSortDir('desc'); setCount(100); }}>Standard</button>
-              <button className={`pill tp${dataView === 'clutch' ? ' on' : ''}`}
-                onClick={() => { setDataView('clutch'); setWindow('1yr'); setSortCol('clutch_tot_pts'); setSortDir('desc'); setCount(100); }}>Clutch</button>
-            </div>
+        <div className="rk-tools">
+          <div className="seg" role="group" aria-label="Measure">
+            <button aria-pressed={!clutch}
+              onClick={() => { setDataView('standard'); setSortCol('reign'); setSortDir('desc'); setCount(100); }}>REIGN</button>
+            <button aria-pressed={clutch}
+              onClick={() => { setDataView('clutch'); setWindow('1yr'); setSortCol('clutch_tot_pts'); setSortDir('desc'); setCount(100); }}>Clutch</button>
           </div>
-          <div className="ctrl-group">
-            <span className="ctrl-label">Type</span>
-            <div className="pills">
-              <button className={`pill tp${seasonType === 'RS' ? ' on' : ''}`}
-                onClick={() => { setSeasonType('RS'); setCount(100); }}>Reg Season</button>
-              <button className={`pill tp${seasonType === 'PO' ? ' on' : ''}`}
-                onClick={() => { setSeasonType('PO'); setCount(100); }}>Playoffs</button>
-            </div>
+          <div className="seg" role="group" aria-label="Season type">
+            <button aria-pressed={seasonType === 'RS'} onClick={() => { setSeasonType('RS'); setCount(100); }}>Regular season</button>
+            <button aria-pressed={seasonType === 'PO'} onClick={() => { setSeasonType('PO'); setCount(100); }}>Playoffs</button>
           </div>
-          {dataView === 'standard' && <div className="ctrl-group">
-            <span className="ctrl-label">Window</span>
-            <div className="pills">
-              {[['1yr','1 Year'],['3yr','3 Year'],['5yr','5 Year'],['career','Career']].map(([k,l]) => (
-                <button key={k} className={`pill${window === k ? ' on' : ''}`}
+          {!clutch && (
+            <div className="seg" role="group" aria-label="Span">
+              {[['1yr', 'Season'], ['3yr', '3 years'], ['5yr', '5 years'], ['career', 'Career']].map(([k, l]) => (
+                <button key={k} aria-pressed={window === k}
                   onClick={() => { setWindow(k); setCount(100); setSortCol('reign'); setSortDir('desc'); }}>{l}</button>
               ))}
             </div>
-          </div>}
-          {dataView === 'clutch' && <div className="ctrl-group">
-            <span className="ctrl-label">Window</span>
-            <div className="pills">
-              <button className={`pill${clutchWindow === 'season' ? ' on' : ''}`}
-                onClick={() => { setClutchWindow('season'); setCount(100); }}>Single Season</button>
-              <button className={`pill${clutchWindow === 'career' ? ' on' : ''}`}
-                onClick={() => { setClutchWindow('career'); setCount(100); }}>Career</button>
+          )}
+          {clutch && (
+            <div className="seg" role="group" aria-label="Span">
+              <button aria-pressed={clutchWindow === 'season'} onClick={() => { setClutchWindow('season'); setCount(100); }}>Season</button>
+              <button aria-pressed={clutchWindow === 'career'} onClick={() => { setClutchWindow('career'); setCount(100); }}>Career</button>
             </div>
-          </div>}
-          {dataView === 'clutch' && <div className="ctrl-group">
-            <span className="ctrl-label">Sort By</span>
-            <div className="pills">
-              <button className={`pill${clutchSort === 'totals' ? ' on' : ''}`}
+          )}
+          {clutch && (
+            <div className="seg" role="group" aria-label="Rank by">
+              <button aria-pressed={clutchSort === 'totals'}
                 onClick={() => { setClutchSort('totals'); setSortCol('clutch_tot_pts'); setSortDir('desc'); }}>Totals</button>
-              <button className={`pill${clutchSort === 'averages' ? ' on' : ''}`}
-                onClick={() => { setClutchSort('averages'); setSortCol('clutch_pm'); setSortDir('desc'); }}>Averages</button>
+              <button aria-pressed={clutchSort === 'averages'}
+                onClick={() => { setClutchSort('averages'); setSortCol('clutch_pm'); setSortDir('desc'); }}>Per game</button>
             </div>
-          </div>}
-          {dataView === 'standard' && window === '1yr' && <div className="ctrl-group">
-            <span className="ctrl-label">Filter</span>
-            <div className="pills">
-              <button className={`pill${qualified ? ' on' : ''}`}
-                title="Hide seasons under 15 minutes per game"
-                onClick={() => { setQualified(q => !q); setCount(100); }}>15+ MPG</button>
-            </div>
-          </div>}
-          <div className="ctrl-group">
-            <span className="ctrl-label">Era</span>
-            <div className="pills">
-              {ERA_OPTIONS.map(e => (
-                <button key={e} className={`pill era-pill${era === e ? ' on' : ''}`}
-                  onClick={() => setEra(e)}>{e}</button>
-              ))}
-            </div>
-          </div>
-          <div className="search-wrap">
-            <svg className="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
-            <input className="rk-search" type="text" placeholder="Search player..."
-              value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
+          )}
+          <select className="field" aria-label="Era" value={era} onChange={e => { setEra(e.target.value); setCount(100); }}>
+            <option value="All">All eras</option>
+            {ERAS.map(e => <option key={e.key} value={e.name}>{e.name}, {eraYears(e)}</option>)}
+          </select>
+          {!clutch && window === '1yr' && (
+            <label className="check" title="Hide seasons under 15 minutes a game">
+              <input type="checkbox" checked={qualified} onChange={() => { setQualified(q => !q); setCount(100); }} />
+              15+ minutes a game
+            </label>
+          )}
+          <input className="field rk-search" type="search" placeholder="Find a player" aria-label="Find a player"
+            value={search} onChange={e => setSearch(e.target.value)} />
         </div>
 
-        {dataView === 'standard' && <HeatLegend />}
+        {clutch
+          ? <p className="note rk-legend">Clutch is the last five minutes of games within five points.</p>
+          : <div className="rk-legend"><HeatLegend /></div>}
 
-        {dataView === 'standard' && sortDir === 'desc' && shown.length >= 3 && (
-          <div className="rk-podium">
-            {shown.slice(0, 3).map((r, i) => (
-              <div className={`pod pod-${i + 1}`} key={`${r.name}-${r.yr_label}-pod`}>
-                <span className="pod-medal">{i + 1}</span>
-                <PlayerCrest name={r.name} team={r.team || (r.teams || [])[0]} off={r.off} def={r.def} peak={r.reign} size={44} />
-                <div className="pod-info">
-                  <span className="pod-name">{r.name}</span>
-                  <span className="pod-sub">{r.team || (r.teams || []).slice(0, 2).join(' · ')} · {r.yr_label}</span>
-                </div>
-                <div className="pod-reign">
-                  <span className="pod-reign-val">{formatReign(r.reign)}</span>
-                  <span className="pod-reign-lbl">REIGN</span>
-                </div>
-              </div>
-            ))}
+        {loading ? <Loading message="Loading" /> : shown.length === 0 ? (
+          <div className="rk-empty">
+            <p className="h3">No players match “{search}”.</p>
+            <p className="note">Check the spelling, or widen the era and season filters.</p>
+            <button className="btn ghost" onClick={() => { setSearch(''); setEra('All'); }}>Clear search and era</button>
           </div>
-        )}
-
-        <div className="rk-table-scroll">
-          {dataView === 'clutch' ? (
-            <table className="t">
+        ) : (
+        <div className="tbl-scroll rk-scroll">
+          {clutch ? (
+            <table className="tbl rk-tbl">
               <thead>
                 <tr>
-                  <th className="t-rk">#</th>
-                  <th className="t-name">Player</th>
-                  <th className="t-yrs">{clutchWindow === 'career' ? 'Career' : 'Season'}</th>
-                  <th className="t-era">Era</th>
-                  <th className="t-n t-reign-h sortable" onClick={() => handleSort('clutch_tot_pts')}>Tot PTS <Arrow active={effectiveSortCol === 'clutch_tot_pts'} dir={sortDir} /></th>
-                  <th className="t-n t-reign-h sortable" onClick={() => handleSort('clutch_tot_pm')}>Tot +/− <Arrow active={effectiveSortCol === 'clutch_tot_pm'} dir={sortDir} /></th>
-                  <th className="t-n sortable" onClick={() => handleSort('clutch_pts')}>PPG <Arrow active={effectiveSortCol === 'clutch_pts'} dir={sortDir} /></th>
-                  <th className="t-n sortable" onClick={() => handleSort('clutch_pm')}>+/− <Arrow active={effectiveSortCol === 'clutch_pm'} dir={sortDir} /></th>
-                  <th className="t-n sortable" onClick={() => handleSort('clutch_wpct')}>W% <Arrow active={effectiveSortCol === 'clutch_wpct'} dir={sortDir} /></th>
-                  {clutchWindow === 'season' && <th className="t-n sortable" onClick={() => handleSort('clutch_ts_vs_lg')}>Rel TS% <Arrow active={effectiveSortCol === 'clutch_ts_vs_lg'} dir={sortDir} /></th>}
-                  {clutchWindow === 'season' && <th className="t-n t-stat-h sortable" onClick={() => handleSort('clutch_ts')}>TS% <Arrow active={effectiveSortCol === 'clutch_ts'} dir={sortDir} /></th>}
-                  {clutchWindow === 'season' && <th className="t-n t-stat-h">Lg Avg</th>}
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('clutch_gp')}>GP <Arrow active={effectiveSortCol === 'clutch_gp'} dir={sortDir} /></th>
-                  {clutchWindow === 'career' && <th className="t-n t-stat-h">Seasons</th>}
+                  <th className="r">#</th>
+                  <th className="rk-name">Player</th>
+                  <th className="rk-wide">{spanHead}</th>
+                  <th className="rk-wide">Era</th>
+                  {th('clutch_tot_pts', 'Points')}
+                  {th('clutch_tot_pm', 'Plus-minus')}
+                  {th('clutch_pts', 'Pts / game')}
+                  {th('clutch_pm', '+/− / game')}
+                  {th('clutch_wpct', 'Win %')}
+                  {clutchWindow === 'season' && {th('clutch_ts_vs_lg', 'TS% vs league')}}
+                  {clutchWindow === 'season' && {th('clutch_ts', 'TS%')}}
+                  {clutchWindow === 'season' && <th className="r">League TS%</th>}
+                  {th('clutch_gp', 'Games')}
+                  {clutchWindow === 'career' && <th className="r">Seasons</th>}
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r, i) => {
-                  const rank = i + 1;
-                  const cls = rank <= 10 ? ' elite' : rank <= 25 ? ' star' : '';
-                  const totPtsBg = r.clutch_tot_pts >= 200 ? '#065f46' : r.clutch_tot_pts >= 100 ? '#10B981' : r.clutch_tot_pts >= 50 ? '#5DFDCB' : r.clutch_tot_pts >= 20 ? '#a7f3d0' : 'transparent';
-                  const totPmBg = r.clutch_tot_pm >= 80 ? '#065f46' : r.clutch_tot_pm >= 40 ? '#10B981' : r.clutch_tot_pm >= 15 ? '#5DFDCB' : r.clutch_tot_pm >= 0 ? '#a7f3d0' : '#fee2e2';
-                  return (
-                    <tr key={`${r.name}-${r.yr_label}-${i}`} className={`row${cls}`}>
-                      <td className="t-rk">
-                        {rank <= 3 ? <span className={`badge b${rank}`}>{rank}</span>
-                          : rank <= 10 ? <span className="badge">{rank}</span>
-                          : <span className="rknum">{rank}</span>}
-                      </td>
-                      {nameCell(r)}
-                      <td className="t-yrs"><span className="yr-range">{r.yr_label}</span></td>
-                      <td className="t-era">{(r.eras || [r.era]).map(e => <EraBadge key={e} era={e} size={20} />)}</td>
-                      <td className="t-n t-reign-cell" style={{background: totPtsBg, color: needsDark(totPtsBg)?'#08090A':'#fff'}}>{r.clutch_tot_pts != null ? r.clutch_tot_pts.toFixed(0) : '—'}</td>
-                      <td className="t-n" style={{background: totPmBg, color: needsDark(totPmBg)?'#08090A':'#fff'}}>{r.clutch_tot_pm != null ? (r.clutch_tot_pm >= 0 ? '+' : '') + r.clutch_tot_pm.toFixed(0) : '—'}</td>
-                      <td className="t-n t-stat-v">{fmtStat(r.clutch_pts)}</td>
-                      <HeatTd v={r.clutch_pm} bgFn={clutchPMBg} cls="t-n">{r.clutch_pm != null ? (r.clutch_pm >= 0 ? '+' : '') + r.clutch_pm.toFixed(1) : '—'}</HeatTd>
-                      <td className="t-n t-stat-v">{r.clutch_wpct != null ? (r.clutch_wpct * 100).toFixed(0) + '%' : '—'}</td>
-                      {clutchWindow === 'season' && <HeatTd v={r.clutch_ts_vs_lg} bgFn={relTsBg} cls="t-n">{r.clutch_ts_vs_lg != null ? (r.clutch_ts_vs_lg >= 0 ? '+' : '') + r.clutch_ts_vs_lg.toFixed(0) : '—'}</HeatTd>}
-                      {clutchWindow === 'season' && <td className="t-n t-pct">{r.clutch_ts != null ? (r.clutch_ts * 100).toFixed(0) + '%' : '—'}</td>}
-                      {clutchWindow === 'season' && <td className="t-n t-pct" style={{color:'#b0b4d0'}}>{r.clutch_lg_ts != null ? r.clutch_lg_ts.toFixed(0) + '%' : '—'}</td>}
-                      <td className="t-n t-stat-v">{r.clutch_gp ?? '—'}</td>
-                      {clutchWindow === 'career' && <td className="t-n t-stat-v">{r.seasons ?? '—'}</td>}
-                    </tr>
-                  );
-                })}
+                {shown.map((r, i) => (
+                  <tr key={`${r.name}-${r.yr_label}-${i}`}>
+                    {rowHead(r, i + 1)}
+                    <td className="heat rk-main" style={heatStyle(goldBg(r.clutch_tot_pts, [20, 50, 100, 200]))}>{r.clutch_tot_pts != null ? r.clutch_tot_pts.toFixed(0) : '—'}</td>
+                    <td className="heat" style={heatStyle(goldBg(r.clutch_tot_pm, [0, 15, 40, 80]))}>{signed(r.clutch_tot_pm, 0)}</td>
+                    <td className="r">{fmtStat(r.clutch_pts)}</td>
+                    <HeatTd v={r.clutch_pm} bgFn={clutchPMBg}>{signed(r.clutch_pm)}</HeatTd>
+                    <td className="r">{r.clutch_wpct != null ? (r.clutch_wpct * 100).toFixed(0) + '%' : '—'}</td>
+                    {clutchWindow === 'season' && <HeatTd v={r.clutch_ts_vs_lg} bgFn={relTsBg}>{signed(r.clutch_ts_vs_lg, 0)}</HeatTd>}
+                    {clutchWindow === 'season' && <td className="r">{r.clutch_ts != null ? (r.clutch_ts * 100).toFixed(0) + '%' : '—'}</td>}
+                    {clutchWindow === 'season' && <td className="r rk-quiet">{r.clutch_lg_ts != null ? r.clutch_lg_ts.toFixed(0) + '%' : '—'}</td>}
+                    <td className="r">{r.clutch_gp ?? '—'}</td>
+                    {clutchWindow === 'career' && <td className="r">{r.seasons ?? '—'}</td>}
+                  </tr>
+                ))}
               </tbody>
             </table>
           ) : (
-            <table className="t">
+            <table className="tbl rk-tbl">
               <thead>
                 <tr>
-                  <th className="t-rk">#</th>
-                  <th className="t-name">Player</th>
-                  <th className="t-yrs">{window === '1yr' ? 'Season' : window === 'career' ? 'Career' : 'Stretch'}</th>
-                  <th className="t-era">Era</th>
-                  <th className="t-n t-reign-h sortable" onClick={() => handleSort('reign')}>
-                    REIGN <Arrow active={sortCol === 'reign'} dir={sortDir} />
-                  </th>
-                  <th className="t-n t-off-h sortable" onClick={() => handleSort('off')}>
-                    OFF <Arrow active={sortCol === 'off'} dir={sortDir} />
-                  </th>
-                  <th className="t-n t-def-h sortable" onClick={() => handleSort('def')}>
-                    DEF <Arrow active={sortCol === 'def'} dir={sortDir} />
-                  </th>
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('pts')}>PPG <Arrow active={sortCol === 'pts'} dir={sortDir} /></th>
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('reb')}>RPG <Arrow active={sortCol === 'reb'} dir={sortDir} /></th>
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('ast')}>APG <Arrow active={sortCol === 'ast'} dir={sortDir} /></th>
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('stl')}>SPG <Arrow active={sortCol === 'stl'} dir={sortDir} /></th>
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('blk')}>BPG <Arrow active={sortCol === 'blk'} dir={sortDir} /></th>
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('fgp')}>FG% <Arrow active={sortCol === 'fgp'} dir={sortDir} /></th>
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('fg3p')}>3P% <Arrow active={sortCol === 'fg3p'} dir={sortDir} /></th>
-                  <th className="t-n t-stat-h sortable" onClick={() => handleSort('tsp')}>TS% <Arrow active={sortCol === 'tsp'} dir={sortDir} /></th>
+                  <th className="r">#</th>
+                  <th className="rk-name">Player</th>
+                  <th className="rk-wide">{spanHead}</th>
+                  <th className="rk-wide">Era</th>
+                  {th('reign', 'REIGN')}
+                  {th('off', 'Off')}
+                  {th('def', 'Def')}
+                  {th('pts', 'Pts', 'rk-gap')}
+                  {th('reb', 'Reb')}
+                  {th('ast', 'Ast')}
+                  {th('stl', 'Stl')}
+                  {th('blk', 'Blk')}
+                  {th('fgp', 'FG%', 'rk-gap')}
+                  {th('fg3p', '3P%')}
+                  {th('tsp', 'TS%')}
                 </tr>
               </thead>
               <tbody>
                 {shown.map((r, i) => {
-                  const rank = i + 1;
-                  const cls = rank <= 10 ? ' elite' : rank <= 25 ? ' star' : '';
                   // STL/BLK weren't recorded until 1973-74; those single-season
-                  // rows carry literal 0s, which read as "0.0 steals" — show a
+                  // rows carry literal 0s, which read as "0.0 steals". Show a
                   // dash instead so untracked isn't confused with none.
                   const preTracking = r.year != null && r.year < 1973;
+                  const noReb = r.year != null && r.year < 1950;
+                  const no3 = r.year != null && r.year < 1979;
+                  const na = why => <span className="dash" title={why}>—</span>;
                   return (
-                    <tr key={`${r.name}-${r.yr_label}-${i}`} className={`row${cls}`}>
-                      <td className="t-rk">
-                        {rank <= 3
-                          ? <span className={`badge b${rank}`}>{rank}</span>
-                          : rank <= 10
-                          ? <span className="badge">{rank}</span>
-                          : <span className="rknum">{rank}</span>}
-                      </td>
-                      {nameCell(r)}
-                      <td className="t-yrs"><span className="yr-range">{r.yr_label}</span></td>
-                      <td className="t-era">
-                        {(r.eras || [r.era]).map(e => (
-                          <EraBadge key={e} era={e} size={20} />
-                        ))}
-                      </td>
-                      <HeatTd v={r.reign} bgFn={reignBg} cls="t-n t-reign-cell"><span className="reign-score">{formatReign(r.reign)}</span></HeatTd>
-                      <HeatTd v={r.off} bgFn={offBg} cls="t-n t-off">{formatReign(r.off)}</HeatTd>
-                      <HeatTd v={r.def} bgFn={defBg} cls="t-n t-def">{formatReign(r.def)}</HeatTd>
-                      <td className="t-n t-stat-v">{fmtStat(r.pts)}</td>
-                      <td className="t-n t-stat-v" title={r.year != null && r.year < 1950 ? 'Rebounds not tracked until 1950-51' : undefined}>{r.year != null && r.year < 1950 ? '—' : fmtStat(r.reb)}</td>
-                      <td className="t-n t-stat-v">{fmtStat(r.ast)}</td>
-                      <td className="t-n t-stat-v" title={preTracking ? 'Steals not tracked until 1973-74' : undefined}>{preTracking ? '—' : fmtStat(r.stl)}</td>
-                      <td className="t-n t-stat-v" title={preTracking ? 'Blocks not tracked until 1973-74' : undefined}>{preTracking ? '—' : fmtStat(r.blk)}</td>
-                      <td className="t-n t-pct">{fmtPct(r.fgp)}</td>
-                      <td className="t-n t-pct" title={r.year != null && r.year < 1979 ? 'No 3-point line until 1979-80' : undefined}>{r.year != null && r.year < 1979 ? '—' : fmtPct(r.fg3p)}</td>
-                      <td className="t-n t-pct">{fmtPct(r.tsp)}</td>
+                    <tr key={`${r.name}-${r.yr_label}-${i}`}>
+                      {rowHead(r, i + 1)}
+                      <HeatTd v={r.reign} bgFn={reignBg} cls="rk-main">{formatReign(r.reign)}</HeatTd>
+                      <HeatTd v={r.off} bgFn={offBg}>{formatReign(r.off)}</HeatTd>
+                      <HeatTd v={r.def} bgFn={defBg}>{formatReign(r.def)}</HeatTd>
+                      <td className="r rk-gap">{fmtStat(r.pts)}</td>
+                      <td className="r">{noReb ? na('Rebounds were not recorded until 1950-51') : fmtStat(r.reb)}</td>
+                      <td className="r">{fmtStat(r.ast)}</td>
+                      <td className="r">{preTracking ? na('Steals were not recorded until 1973-74') : fmtStat(r.stl)}</td>
+                      <td className="r">{preTracking ? na('Blocks were not recorded until 1973-74') : fmtStat(r.blk)}</td>
+                      <td className="r rk-gap rk-quiet">{fmtPct(r.fgp)}</td>
+                      <td className="r rk-quiet">{no3 ? na('There was no 3-point line until 1979-80') : fmtPct(r.fg3p)}</td>
+                      <td className="r rk-quiet">{fmtPct(r.tsp)}</td>
                     </tr>
                   );
                 })}
@@ -456,16 +413,17 @@ export default function Rankings({ onPlayerClick }) {
             </table>
           )}
         </div>
+        )}
 
-        {count < sorted.length && (
+        {!loading && count < sorted.length && (
           <div className="rk-more">
-            <button onClick={() => setCount(c => c + 100)}>
-              Show more · {(sorted.length - count).toLocaleString()} remaining
+            <button className="btn ghost" onClick={() => setCount(c => c + 100)}>
+              Show 100 more
             </button>
+            <span className="note">{(sorted.length - count).toLocaleString()} not shown</span>
           </div>
         )}
       </div>
     </div>
   );
 }
-

@@ -22,7 +22,7 @@ const TEAMS = {
   SDC: ['#C8102E', '#1D428A'], BUF: ['#C8102E', '#000000'], VAN: ['#00788C', '#BC7844'],
 };
 
-const TEAL = '#5DFDCB', GOLD = '#FDB927';
+const GOLD = '#f2b705';
 
 function hashStr(s) {
   let h = 2166136261;
@@ -52,52 +52,23 @@ export function initialsOf(name) {
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-/* ════════════════ CREST ════════════════
- * Team-colored heraldic shield. Left/right split encodes OFF vs DEF in the
- * two team colors; crown points scale with peak REIGN. `compact` (small sizes,
- * e.g. table rows) drops the crown/split for a clean, cheap mark.
+/* ════════════════ BANNER ════════════════
+ * A rafter banner in the club's colours: swallow-tailed, accent stripe across
+ * the top, the player's initials below. `compact` (table rows) drops the
+ * initials and draws a plain two-tone tab.
  */
-export function crestSVG({ name, team, off = 0, def = 0, peak = 0, size = 120, compact = false }) {
+export function crestSVG({ name, team, size = 120, compact = false }) {
   const { primary, accent } = teamPalette(team);
-  const ini = initialsOf(name);
-  const uid = (hashStr(name + team) % 100000).toString(36);
-  const offFrac = Math.max(0.32, Math.min(0.82, (off + def) > 0 ? off / (off + def) : 0.6));
-  const splitX = 20 + 60 * offFrac;
-  const shield = 'M20 30 H80 V70 Q80 100 50 118 Q20 100 20 70 Z';
-
-  let crown = '';
-  if (!compact) {
-    const pts = Math.max(3, Math.min(7, Math.round(3 + (peak / 30) * 4)));
-    const lx = 26, cw = 48, base = 28, top = 12;
-    let poly = `${lx},${base} `;
-    for (let i = 0; i < pts; i++) {
-      const px = lx + (cw * (i + 0.5)) / pts;
-      const peakY = i === Math.floor(pts / 2) ? top - 4 : top;
-      poly += `${px},${peakY} ${lx + (cw * (i + 1)) / pts},${base - 4} `;
-    }
-    poly += `${lx + cw},${base}`;
-    crown = `<polygon points="${poly}" fill="${GOLD}" stroke="#b8860b" stroke-width="0.8"/>`
-      + Array.from({ length: pts }, (_, i) => `<circle cx="${lx + cw * (i + 0.5) / pts}" cy="${top + 1}" r="2" fill="#fff8e1"/>`).join('');
+  if (compact) {
+    const w = Math.round(size * 0.36), h = Math.round(size * 0.86);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 24" width="${w}" height="${h}">
+      <rect width="10" height="24" fill="${primary}"/><rect width="10" height="7" fill="${accent}"/></svg>`;
   }
-
-  const fill = compact
-    ? `<path d="${shield}" fill="url(#p${uid})"/>`
-    : `<clipPath id="c${uid}"><path d="${shield}"/></clipPath>
-       <g clip-path="url(#c${uid})">
-         <rect x="20" y="30" width="${splitX - 20}" height="90" fill="url(#p${uid})"/>
-         <rect x="${splitX}" y="30" width="${80 - splitX}" height="90" fill="${accent}"/>
-       </g>`;
-
-  const r = compact ? 16 : 17;
+  const ini = initialsOf(name);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 125" width="${size}" height="${size * 1.25}">
-   <defs><linearGradient id="p${uid}" x1="0" y1="0" x2="0" y2="1">
-     <stop offset="0%" stop-color="${primary}"/><stop offset="100%" stop-color="${primary}" stop-opacity="0.72"/>
-   </linearGradient></defs>
-   ${crown}
-   ${fill}
-   <path d="${shield}" fill="none" stroke="${accent}" stroke-width="${compact ? 2 : 2.5}"/>
-   <circle cx="50" cy="72" r="${r}" fill="#0d0f13" stroke="${accent}" stroke-width="1.5"/>
-   <text x="50" y="72" font-family="DejaVu Serif, Georgia, serif" font-weight="bold" font-size="${compact ? 17 : 16}" fill="#fff" text-anchor="middle" dominant-baseline="central">${esc(ini)}</text>
+   <path d="M8 0 H92 V125 L50 101 L8 125 Z" fill="${primary}"/>
+   <rect x="8" y="0" width="84" height="16" fill="${accent}"/>
+   <text x="50" y="62" font-family="'Archivo Variable', Archivo, sans-serif" font-stretch="62%" font-weight="800" font-size="52" fill="#fff" text-anchor="middle" dominant-baseline="central" style="font-stretch:62%">${esc(ini)}</text>
   </svg>`;
 }
 
