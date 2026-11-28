@@ -5,7 +5,7 @@
 
 /* Wide screens never scroll sideways, so the header can stick to the viewport. */
 @media (min-width: 1040px) {
-  .rk-scroll { overflow-x: visible; }
+  .rk-scroll { overflow: visible; }
   .rk-tbl th { position: sticky; top: 56px; z-index: 2; }
 }
 .rk-tbl td { height: 48px; }

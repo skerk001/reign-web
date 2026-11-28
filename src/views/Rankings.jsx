@@ -337,8 +337,8 @@ export default function Rankings({ onPlayerClick }) {
                   {th('clutch_pts', 'Pts / game')}
                   {th('clutch_pm', '+/− / game')}
                   {th('clutch_wpct', 'Win %')}
-                  {clutchWindow === 'season' && {th('clutch_ts_vs_lg', 'TS% vs league')}}
-                  {clutchWindow === 'season' && {th('clutch_ts', 'TS%')}}
+                  {clutchWindow === 'season' && th('clutch_ts_vs_lg', 'TS% vs league')}
+                  {clutchWindow === 'season' && th('clutch_ts', 'TS%')}
                   {clutchWindow === 'season' && <th className="r">League TS%</th>}
                   {th('clutch_gp', 'Games')}
                   {clutchWindow === 'career' && <th className="r">Seasons</th>}
