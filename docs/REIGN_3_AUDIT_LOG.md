@@ -868,3 +868,73 @@ the non-lockbox seasons and the lockbox has the same sign, the ratio (held
 between 0.5 and 1.0) is put to the owner as a candidate trust value, with the
 scorecard run on it to confirm nothing measurable gets worse. Otherwise the
 finding is "no evidence for a different discount" and nothing is proposed.
+
+## Results (non-lockbox, then lockbox; fourth lockbox use)
+
+`python3 scripts/reign3_scorekeeping.py` and `... lockbox`. Intervals are
+season-clustered, 400 resamples.
+
+| Reading | Non-lockbox | Lockbox |
+|---|---|---|
+| T1 assist coefficient, early / late | +0.22 / +0.20 | +0.69 / -0.08 |
+| T1 assists, early minus late | +0.02 [-0.23, +0.28] | +0.77 [-0.03, +1.32] |
+| T1 assists, early / late ratio | 1.09 [0.19, 3.95] | not usable (late near zero) |
+| T1 controls, early minus late | none excludes zero | none excludes zero |
+| T2 steals, early / late ratio | 0.82 [0.58, 1.15] | 1.20 [0.53, 2.06] |
+| T2 blocks, early / late ratio | 1.93 [0.63, 15.6] | not usable |
+| T3 early gap minus late gap | +0.15 [-0.11, +0.38] | -0.06 [-0.26, +0.39] |
+| T4 slope, early minus late | +0.01 [-0.01, +0.04] | +0.01 [-0.04, +0.06] |
+
+No interval excludes the no-difference value. By the registered rule nothing
+is proposed.
+
+## Independent review: the check has no power
+
+A fresh reviewer reran the script and injected padding into the early-era
+assists to see whether the tests would notice.
+
+| Injected padding (share of home assists) | T1 ratio | T3 | T4 |
+|---|---|---|---|
+| none | 1.09 | +0.153 | +0.014 |
+| 5-15%, varying by franchise | 0.87 | +0.155 | +0.013 |
+| 0-30%, varying by franchise | 0.62 | +0.156 | +0.011 |
+| 30%, top passer only | 0.97 | +0.111 | +0.017 |
+| interval as run | [0.19, 3.95] | [-0.11, +0.38] | [-0.01, +0.04] |
+
+Every scenario sits inside the as-run interval. The reasons:
+
+1. Once scoring, efficiency, turnovers and offensive rebounds are in, team
+   assists add 0.2 points of R-squared. There is almost nothing for padding to
+   weaken.
+2. Each stat is measured against the league of its own seasons, so padding
+   that every arena did equally cancels before the test starts. Only
+   differences between teams could show, and only as a weaker coefficient.
+3. T4 is driven by efficiency, scoring and turnovers, which reproduce team
+   offence almost mechanically. It cannot see assists.
+
+Other findings, not fixed because they do not change the outcome:
+
+- From 2013-14 on, traded players are credited to one team for the whole
+  season, which also makes the 80% minutes filter drop 29 late team-seasons.
+  With this repaired the late assist coefficient falls to about +0.10 and its
+  interval covers zero, so the early / late ratio is not a usable number.
+- Regressors are not centred within season. Centred, the assist coefficients
+  are +0.14 early and +0.15 late.
+- The ratio of two regression coefficients is not a trust value, and the
+  assist coefficient varies as much inside each era (+0.38 for 1977-84, +0.09
+  for 1985-95, -0.02 for 1996-2004, +0.39 for 2015-24) as between them. The
+  registered plan to offer the ratio as a trust value is withdrawn.
+- T2's late era starts in 1996 while steal and block trust is below 1 until
+  2001; the cap on extreme values is not undone for 29 block and 3 steal
+  seasons; T3 chose the top passer by rate where the text implies total.
+- T4 used scores fitted on non-lockbox seasons, not the live ones.
+- With 15 early seasons (4 on the lockbox) the intervals are too narrow.
+
+## Outcome of the scorekeeper check
+
+**Nothing proposed; scores unchanged.** The check is uninformative, not
+reassuring: it would give the same reading with 5 to 30% of home assists
+invented. It does not show that the current discounts are right and it clears
+no individual. Steals lean the owner's way (0.82) without excluding 1.
+Measuring scorekeeper padding needs each player's home and away splits for
+1973-74 to 1995-96, which are not in the repository.
