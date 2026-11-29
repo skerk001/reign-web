@@ -809,3 +809,62 @@ The over-prediction of high-assist, low-scoring players and the interaction both
 *MVP voting* was not computed. With no change adopted there is nothing to compare, and it was never a target.
 
 *Movers:* none, since nothing was adopted. The effect of the rejected interaction on individual players was not looked at.
+
+# Scorekeeper check against team offence (owner request)
+
+The owner's concern: home scorekeepers in the 1980s and 1990s credited extra
+assists, steals, blocks and rebounds, most of all to stars. The engine already
+discounts those stats league-wide (`RELIABILITY`). This check asks whether the
+data support a different discount. Team offensive and defensive ratings come
+from points and possessions, which a scorekeeper cannot pad, so they are the
+yardstick.
+
+## Pre-registration (written before any of this was computed)
+
+Rules carried over from the assist and era review: no player is named or
+looked up; MVP voting is not used; season-clustered bootstrap, 400 resamples;
+tests are run on non-lockbox seasons, then read once on the lockbox (start
+years ending in 3 or 7; this is its fourth use, and the early era has only
+1977, 1983, 1987 and 1993 in it, so the lockbox can confirm a sign and little
+more); an independent reviewer checks the code and the readings; live scores
+are not changed.
+
+Unit: a team-season. For each stat, the roster's minutes-weighted mean of the
+players' league-relative values, times five, with the reliability discount
+removed (z divided by the trust in force), so the test measures the stat as
+recorded. Teams with under 80% of the season's largest minute total are
+dropped. Targets: team offensive rating minus the league mean; league mean
+minus team defensive rating. Eras: early = seasons starting 1977 to 1995
+(offence) or 1973 to 1995 (defence); late = 1996 on.
+
+- **T1, assists.** Regress relative offensive rating on team scoring,
+  efficiency, assists, turnovers and offensive rebounds, each with its own
+  early and late coefficient. Reading: early assist coefficient divided by
+  late, and early minus late. Padding predicts a ratio below 1. Control: the
+  same early-minus-late difference for the other four stats. If they all fall
+  together the cause is not assist padding.
+- **T2, steals, blocks, defensive rebounds.** The same on relative defensive
+  rating with steals, blocks and defensive rebounds.
+- **T3, the top passer.** Split each team's assist term into the share from
+  its highest-assist player (at least 1,500 minutes) and the rest. Reading:
+  (top coefficient minus rest coefficient) in the early era, minus the same in
+  the late era. Padding aimed at stars predicts a negative value.
+- **T4, add-up.** Regress relative offensive rating on the team's
+  minutes-weighted sum of live REIGN offence scores, by era. Reading: early
+  slope minus late slope. Scores inflated by padded stats predict a lower
+  early slope.
+
+Known limits, stated now. Team assist totals vary much less than player
+totals, so T1 is noisy. A team-level test cannot say which player was padded;
+a null result does not clear any individual. The assist coefficient from team
+ratings is already known to be far below the on-off one in every era
+(test W), so only the early-to-late comparison is read here, not the level.
+
+Decision. The scorecard is built on on-off data from 1996-97 on and cannot
+see a change to trust before then (candidate G1 showed this). So this check
+does not adopt anything. It reports, for assists and for steals and blocks, a
+measured early-to-late ratio with its interval. If an interval excludes 1 on
+the non-lockbox seasons and the lockbox has the same sign, the ratio (held
+between 0.5 and 1.0) is put to the owner as a candidate trust value, with the
+scorecard run on it to confirm nothing measurable gets worse. Otherwise the
+finding is "no evidence for a different discount" and nothing is proposed.
